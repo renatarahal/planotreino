@@ -325,8 +325,22 @@ onUnmounted(() => clearInterval(relogio))
         <span class="mini-avatar" :style="{ background: perfil.cor }">{{ perfil.avatar }}</span>
         <h1>Treinos de {{ perfil.nome }}</h1>
         <nav class="links">
-          <RouterLink to="/historico">📅 Histórico</RouterLink>
-          <RouterLink to="/perfis">Trocar perfil</RouterLink>
+          <RouterLink to="/historico" class="btn-nav" aria-label="Histórico">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="3" stroke="currentColor" stroke-width="2"/>
+              <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="8" cy="15" r="1.2" fill="currentColor"/>
+              <circle cx="12" cy="15" r="1.2" fill="currentColor"/>
+              <circle cx="16" cy="15" r="1.2" fill="currentColor"/>
+            </svg>
+          </RouterLink>
+          <RouterLink to="/perfis" class="btn-nav" aria-label="Trocar perfil">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2"/>
+              <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M17 11l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </RouterLink>
         </nav>
       </div>
       <p class="frase-dia">{{ frase }}</p>
@@ -574,9 +588,29 @@ onUnmounted(() => clearInterval(relogio))
 }
 .links {
   display: flex;
-  gap: 16px;
-  font-size: 0.9rem;
-  font-weight: 600;
+  gap: 8px;
+}
+.btn-nav {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  color: var(--verde);
+  transition: border-color 0.15s, box-shadow 0.15s;
+  text-decoration: none;
+}
+.btn-nav svg {
+  width: 20px;
+  height: 20px;
+}
+@media (hover: hover) {
+  .btn-nav:hover {
+    border-color: var(--verde);
+    box-shadow: 0 0 14px rgb(43 255 136 / 0.25);
+  }
 }
 .aviso {
   display: flex;

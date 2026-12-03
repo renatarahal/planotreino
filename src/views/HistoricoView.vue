@@ -96,7 +96,11 @@ onMounted(carregar)
     <header class="topo">
       <span class="mini-avatar" :style="{ background: perfil.cor }">{{ perfil.avatar }}</span>
       <h1>Histórico de {{ perfil.nome }}</h1>
-      <RouterLink to="/treinos" class="voltar">← Treinos</RouterLink>
+      <RouterLink to="/treinos" class="btn-nav" aria-label="Voltar para treinos">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M19 12H5M11 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </RouterLink>
     </header>
 
     <p v-if="erro" class="erro">{{ erro }}</p>
@@ -211,9 +215,27 @@ onMounted(carregar)
   font-size: 26px;
   box-shadow: 0 0 0 3px var(--preto), 0 0 0 5px var(--verde);
 }
-.voltar {
-  font-size: 0.9rem;
-  font-weight: 600;
+.btn-nav {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  color: var(--verde);
+  transition: border-color 0.15s, box-shadow 0.15s;
+  text-decoration: none;
+}
+.btn-nav svg {
+  width: 20px;
+  height: 20px;
+}
+@media (hover: hover) {
+  .btn-nav:hover {
+    border-color: var(--verde);
+    box-shadow: 0 0 14px rgb(43 255 136 / 0.25);
+  }
 }
 .vazio {
   text-align: center;
