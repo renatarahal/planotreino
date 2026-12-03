@@ -933,9 +933,6 @@ onUnmounted(() => clearInterval(relogio))
   .topo-info h1 {
     font-size: 1.25rem;
   }
-  .frase-dia {
-    display: none;
-  }
   .mini-avatar {
     width: 44px;
     height: 44px;
