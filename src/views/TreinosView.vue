@@ -321,15 +321,15 @@ onUnmounted(() => clearInterval(relogio))
 <template>
   <main class="pagina">
     <header class="topo">
-      <span class="mini-avatar" :style="{ background: perfil.cor }">{{ perfil.avatar }}</span>
-      <div class="topo-info">
+      <div class="topo-linha">
+        <span class="mini-avatar" :style="{ background: perfil.cor }">{{ perfil.avatar }}</span>
         <h1>Treinos de {{ perfil.nome }}</h1>
-        <p class="frase-dia">{{ frase }}</p>
+        <nav class="links">
+          <RouterLink to="/historico">📅 Histórico</RouterLink>
+          <RouterLink to="/perfis">Trocar perfil</RouterLink>
+        </nav>
       </div>
-      <nav class="links">
-        <RouterLink to="/historico">📅 Histórico</RouterLink>
-        <RouterLink to="/perfis">Trocar perfil</RouterLink>
-      </nav>
+      <p class="frase-dia">{{ frase }}</p>
     </header>
 
     <div v-if="podeInstalar && !jaInstalado" class="barra-instalar">
@@ -496,19 +496,18 @@ onUnmounted(() => clearInterval(relogio))
 }
 .topo {
   display: flex;
-  align-items: flex-start;
+  flex-direction: column;
+  gap: 8px;
+}
+.topo-linha {
+  display: flex;
+  align-items: center;
   gap: 12px;
   flex-wrap: wrap;
 }
-.topo-info {
+.topo-linha h1 {
   flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.topo-info h1 {
-  font-size: 1.6rem;
+  font-size: 1.5rem;
   margin: 0;
 }
 .frase-dia {
@@ -516,6 +515,7 @@ onUnmounted(() => clearInterval(relogio))
   font-size: 0.9rem;
   font-style: italic;
   color: var(--texto-suave);
+  line-height: 1.4;
 }
 .barra-instalar {
   display: flex;
@@ -930,8 +930,8 @@ onUnmounted(() => clearInterval(relogio))
     padding: 16px 12px 48px;
     gap: 16px;
   }
-  .topo-info h1 {
-    font-size: 1.25rem;
+  .topo-linha h1 {
+    font-size: 1.2rem;
   }
   .mini-avatar {
     width: 44px;
