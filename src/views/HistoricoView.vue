@@ -18,8 +18,10 @@ const fmtDia = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digi
 const fmtHora = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' })
 const fmtData = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
-// Dia no horário local de quem está vendo, para o treino das 23h cair no dia certo.
-const chaveDia = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+// Converte finalizado_em (UTC) para o dia local, para treinos das 23h caírem
+// no dia certo em Brasília (UTC-3) e não no dia seguinte.
+// Usa toLocaleDateString para nunca depender do fuso do servidor.
+const chaveDia = (d) => d.toLocaleDateString('sv') // sv → 'YYYY-MM-DD' em qualquer fuso
 const maiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1)
 
 const tituloMes = computed(() => maiuscula(fmtMes.format(mes.value)))
@@ -49,7 +51,7 @@ const celulas = computed(() => {
   const dias = new Date(ano, m + 1, 0).getDate()
   const lista = Array.from({ length: vazios }, (_, i) => ({ chave: `vazio-${i}` }))
   for (let dia = 1; dia <= dias; dia++) {
-    const chave = chaveDia(new Date(ano, m, dia))
+    const chave = new Date(ano, m, dia).toLocaleDateString('sv')
     lista.push({ chave, dia, treinou: diasTreinados.value.has(chave), hoje: chave === chaveDia(hoje) })
   }
   return lista
