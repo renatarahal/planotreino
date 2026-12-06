@@ -1,11 +1,12 @@
 <script setup>
 import { nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { confirmarCodigo, entrarComGoogle, entrarDemo, enviarCodigo } from '../session'
+import { confirmarCodigo, convitePendente, entrarComGoogle, entrarDemo, enviarCodigo } from '../session'
 import { fraseDoDia } from '../frases'
 import { MODO_DEMO, SENHA_DEMO } from '../lib/demo'
 
 const frase = fraseDoDia()
+const convite = convitePendente()
 const router = useRouter()
 const erro = ref('')
 const aviso = ref('')
@@ -100,6 +101,10 @@ async function entrarNoDemo() {
       <p class="chamada">{{ frase }}</p>
     </div>
 
+    <p v-if="convite" class="convite">
+      Entre para aceitar o convite da <strong>{{ convite.familiaNome }}</strong>.
+    </p>
+
     <form v-if="MODO_DEMO" class="cartao" @submit.prevent="entrarNoDemo">
       <label for="senha">Senha do modo demonstração</label>
       <input id="senha" v-model="senha" type="password" required autofocus />
@@ -171,6 +176,13 @@ async function entrarNoDemo() {
   font-style: italic;
   color: var(--texto-suave);
   font-size: 1.1rem;
+}
+.convite {
+  margin: -12px 0 0;
+  color: var(--texto-suave);
+}
+.convite strong {
+  color: var(--verde);
 }
 .cartao {
   display: flex;

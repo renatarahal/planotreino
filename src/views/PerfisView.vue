@@ -101,7 +101,10 @@ onMounted(carregar)
       </div>
     </form>
 
-    <button class="secundario" @click="sairDaConta">Sair</button>
+    <div class="rodape">
+      <button class="secundario" @click="router.push('/familia')">👨‍👩‍👧 Família</button>
+      <button class="secundario" @click="sairDaConta">Sair</button>
+    </div>
   </main>
 </template>
 
@@ -199,6 +202,12 @@ onMounted(carregar)
 .opcao.ativa {
   border-color: var(--verde);
   box-shadow: 0 0 12px rgb(43 255 136 / 0.5);
+}
+.rodape {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
 }
 .acoes {
   display: flex;

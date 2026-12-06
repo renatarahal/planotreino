@@ -563,6 +563,26 @@ begin
 end;
 $$;
 
+-- Pessoas da minha família, com nome e e-mail da conta (a tabela membros só
+-- tem o id). security definer para ler auth.users, que o app não enxerga.
+create or replace function public.membros_da_familia()
+returns table (user_id uuid, papel text, nome text, email text, eu boolean, criado_em timestamptz)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select m.user_id, m.papel,
+         coalesce(u.raw_user_meta_data->>'full_name', u.raw_user_meta_data->>'name', split_part(u.email, '@', 1)),
+         u.email::text,
+         m.user_id = auth.uid(),
+         m.criado_em
+  from public.membros m
+  join auth.users u on u.id = m.user_id
+  where m.familia_id = public.minha_familia()
+  order by m.papel, m.criado_em;
+$$;
+
 -- ---------------------------------------------------------------------------
 -- Quem pode chamar cada função
 -- ---------------------------------------------------------------------------
@@ -579,7 +599,8 @@ revoke execute on function
   public.aceitar_convite(text),
   public.definir_papel(uuid, text),
   public.remover_membro(uuid),
-  public.sair_da_familia()
+  public.sair_da_familia(),
+  public.membros_da_familia()
 from public, anon;
 
 grant execute on function
@@ -595,7 +616,8 @@ grant execute on function
   public.aceitar_convite(text),
   public.definir_papel(uuid, text),
   public.remover_membro(uuid),
-  public.sair_da_familia()
+  public.sair_da_familia(),
+  public.membros_da_familia()
 to authenticated;
 
 grant execute on function public.ver_convite(text) to anon;

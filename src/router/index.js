@@ -1,11 +1,17 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { carregarFamilia, estaLogado, perfilAtual } from '../session'
+import { carregarFamilia, convitePendente, estaLogado, perfilAtual } from '../session'
 
 const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', redirect: '/perfis' },
     { path: '/login', component: () => import('../views/LoginView.vue'), meta: { publica: true } },
+    // Link de convite: abre com ou sem login; a própria tela trata cada caso.
+    {
+      path: '/convite/:codigo',
+      component: () => import('../views/ConviteView.vue'),
+      meta: { convite: true },
+    },
     // Quem entrou e ainda não tem família
     {
       path: '/bem-vindo',
@@ -13,6 +19,7 @@ const router = createRouter({
       meta: { semFamilia: true },
     },
     { path: '/perfis', component: () => import('../views/PerfisView.vue') },
+    { path: '/familia', component: () => import('../views/FamiliaView.vue') },
     {
       path: '/treinos',
       component: () => import('../views/TreinosView.vue'),
@@ -27,6 +34,8 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to) => {
+  if (to.meta.convite) return true
+
   const logado = await estaLogado()
   if (!logado) return to.meta.publica ? true : '/login'
 
@@ -38,6 +47,10 @@ router.beforeEach(async (to) => {
     // Sem conexão ou erro passageiro: deixa seguir; a tela mostra o erro.
     familia = undefined
   }
+  // Entrou pelo link de convite: volta para a tela do convite, que aceita
+  // (ou avisa que a pessoa já tem família) e esquece o convite guardado.
+  const convite = convitePendente()
+  if (convite && familia !== undefined) return `/convite/${convite.codigo}`
   if (familia === null) return to.meta.semFamilia ? true : '/bem-vindo'
   if (to.meta.publica || to.meta.semFamilia) return '/perfis'
   if (to.meta.precisaPerfil && !perfilAtual.value) return '/perfis'

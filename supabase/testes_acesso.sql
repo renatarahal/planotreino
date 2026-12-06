@@ -118,6 +118,7 @@ select public._teste_igual($$ select count(*) from public.treinos $$, 1, 'Bruno 
 select public._teste_igual($$ select count(*) from public.exercicios $$, 0, 'Bruno vê exercícios de outra família');
 select public._teste_igual($$ select count(*) from public.historico $$, 0, 'Bruno vê histórico de outra família');
 select public._teste_igual($$ select count(*) from public.convites $$, 0, 'Bruno vê convites de outra família');
+select public._teste_igual($$ select count(*) from public.membros_da_familia() $$, 1, 'Bruno lista pessoas de outra família');
 
 -- Não altera nem apaga nada da Família 1
 select public._teste_igual($$ with x as (update public.perfis set nome = 'Invadido' where id = '00000000-0000-0000-0000-0000000000b1' returning 1) select count(*) from x $$, 0,
@@ -167,6 +168,7 @@ select public.aceitar_convite(current_setting('teste.convite'));
 select public.aceitar_convite(current_setting('teste.convite'));  -- abrir o link de novo não dá erro
 select public._teste_igual($$ select count(*) from public.perfis $$, 1, 'Caio não vê o perfil da família');
 select public._teste_igual($$ select count(*) from public.membros $$, 2, 'Caio não vê os membros da família');
+select public._teste_igual($$ select count(*) from public.membros_da_familia() $$, 2, 'Caio não lista as pessoas da família');
 
 -- Membro comum treina normalmente
 insert into public.perfis (id, nome, user_id) values ('00000000-0000-0000-0000-0000000000b3', 'Perfil do Caio', '00000000-0000-0000-0000-0000000000a3');
@@ -230,6 +232,7 @@ set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 
 select public._teste_deve_falhar($$ select public.criar_familia('Anônima') $$, 'visitante criou família');
+select public._teste_deve_falhar($$ select * from public.membros_da_familia() $$, 'visitante listou pessoas');
 select public._teste_igual($$ select count(*) from public.ver_convite('convite-vencido') $$, 1, 'visitante não consegue ver convite');
 -- Tabelas: ou dá erro de permissão ou não devolve nada; as duas coisas servem.
 do $$

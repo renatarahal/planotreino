@@ -11,6 +11,33 @@ const CHAVE_FAMILIA = 'planotreino:demo:familia'
 
 const FAMILIA_EXEMPLO = { id: 'demo-familia', nome: 'Família Demo', papel: 'admin' }
 
+const CHAVE_MEMBROS = 'planotreino:demo:membros'
+const CHAVE_CONVITES = 'planotreino:demo:convites'
+
+const MEMBROS_EXEMPLO = [
+  { user_id: 'demo-eu', papel: 'admin', nome: 'Renata', email: 'renata@exemplo.com', eu: true },
+  { user_id: 'demo-u2', papel: 'membro', nome: 'Papai', email: 'papai@exemplo.com', eu: false },
+  { user_id: 'demo-u3', papel: 'membro', nome: 'Bia', email: 'bia@exemplo.com', eu: false },
+]
+
+function lerMembros() {
+  return JSON.parse(localStorage.getItem(CHAVE_MEMBROS) || 'null') ?? MEMBROS_EXEMPLO
+}
+function gravarMembros(membros) {
+  localStorage.setItem(CHAVE_MEMBROS, JSON.stringify(membros))
+}
+function lerConvites() {
+  return JSON.parse(localStorage.getItem(CHAVE_CONVITES) || '[]')
+}
+function gravarConvites(convites) {
+  localStorage.setItem(CHAVE_CONVITES, JSON.stringify(convites))
+}
+function exigirAdmin() {
+  if (demo.obterMinhaFamilia()?.papel !== 'admin') {
+    throw new Error('Só quem administra a família pode fazer isso')
+  }
+}
+
 const PERFIS_EXEMPLO = [
   { id: 'demo-1', nome: 'Renata', avatar: '💪', cor: '#9d4dff' },
   { id: 'demo-2', nome: 'Papai', avatar: '🏋️', cor: '#2bff88' },
@@ -30,12 +57,71 @@ export const demo = {
     return localStorage.getItem(CHAVE_LOGADO) === '1'
   },
 
-  // Família: no demo sempre existe uma (dá para renomear criando outra).
+  // Família: começa com a de exemplo. Depois de "Sair da família" fica null,
+  // o que leva à tela "Criar sua família" (ou a aceitar um convite).
   obterMinhaFamilia() {
-    return JSON.parse(localStorage.getItem(CHAVE_FAMILIA) || 'null') ?? FAMILIA_EXEMPLO
+    const salva = localStorage.getItem(CHAVE_FAMILIA)
+    return salva === null ? FAMILIA_EXEMPLO : JSON.parse(salva)
   },
   criarFamilia(nome) {
+    if (demo.obterMinhaFamilia()) throw new Error('Você já participa de uma família')
     localStorage.setItem(CHAVE_FAMILIA, JSON.stringify({ ...FAMILIA_EXEMPLO, nome: nome.trim() }))
+    gravarMembros([{ ...MEMBROS_EXEMPLO[0], papel: 'admin' }])
+  },
+  listarMembros() {
+    return demo.obterMinhaFamilia() ? lerMembros() : []
+  },
+  listarConvites() {
+    const agora = new Date().toISOString()
+    return lerConvites().filter((c) => c.expira_em > agora)
+  },
+  criarConvite() {
+    exigirAdmin()
+    const codigo = novoId().replaceAll('-', '')
+    const expira = new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString()
+    gravarConvites([{ id: novoId(), codigo, expira_em: expira }, ...lerConvites()])
+    return codigo
+  },
+  cancelarConvite(id) {
+    exigirAdmin()
+    gravarConvites(lerConvites().filter((c) => c.id !== id))
+  },
+  // No demo os convites são da "Família Demo" (só existe uma família).
+  verConvite(codigo) {
+    const convite = lerConvites().find((c) => c.codigo === codigo)
+    if (!convite) return null
+    const nome = JSON.parse(localStorage.getItem(CHAVE_FAMILIA) || 'null')?.nome ?? FAMILIA_EXEMPLO.nome
+    return { familiaNome: nome, valido: convite.expira_em > new Date().toISOString() }
+  },
+  aceitarConvite(codigo) {
+    const convite = demo.verConvite(codigo)
+    if (!convite?.valido) throw new Error('Convite inválido ou vencido')
+    if (demo.obterMinhaFamilia()) return
+    localStorage.setItem(CHAVE_FAMILIA, JSON.stringify({ ...FAMILIA_EXEMPLO, nome: convite.familiaNome, papel: 'membro' }))
+    gravarMembros([...lerMembros().filter((m) => !m.eu), { ...MEMBROS_EXEMPLO[0], papel: 'membro' }])
+  },
+  definirPapel(userId, papel) {
+    exigirAdmin()
+    const membros = lerMembros().map((m) => (m.user_id === userId ? { ...m, papel } : m))
+    if (!membros.some((m) => m.papel === 'admin')) {
+      throw new Error('A família precisa de pelo menos uma pessoa administradora')
+    }
+    gravarMembros(membros)
+    const eu = membros.find((m) => m.eu)
+    localStorage.setItem(CHAVE_FAMILIA, JSON.stringify({ ...demo.obterMinhaFamilia(), papel: eu.papel }))
+  },
+  removerMembro(userId) {
+    exigirAdmin()
+    gravarMembros(lerMembros().filter((m) => m.user_id !== userId || m.eu))
+  },
+  sairDaFamilia() {
+    const membros = lerMembros()
+    const outrosAdmins = membros.some((m) => !m.eu && m.papel === 'admin')
+    if (demo.obterMinhaFamilia()?.papel === 'admin' && !outrosAdmins) {
+      throw new Error('Você é a única pessoa administradora. Torne outra pessoa administradora antes de sair')
+    }
+    gravarMembros(membros.filter((m) => !m.eu))
+    localStorage.setItem(CHAVE_FAMILIA, 'null')
   },
   listarPerfis() {
     const salvos = localStorage.getItem(CHAVE_PERFIS)

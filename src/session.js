@@ -26,6 +26,20 @@ if (!MODO_DEMO) {
   })
 }
 
+// Convite aberto antes de entrar: guardado para continuar depois do login
+// (o Google sai do app e volta na página inicial). { codigo, familiaNome }
+const CHAVE_CONVITE = 'planotreino:convite'
+
+export function convitePendente() {
+  return JSON.parse(localStorage.getItem(CHAVE_CONVITE) || 'null')
+}
+export function guardarConvite(codigo, familiaNome) {
+  localStorage.setItem(CHAVE_CONVITE, JSON.stringify({ codigo, familiaNome }))
+}
+export function esquecerConvite() {
+  localStorage.removeItem(CHAVE_CONVITE)
+}
+
 export async function carregarFamilia({ forcar = false } = {}) {
   if (familiaAtual.value === undefined || forcar) familiaAtual.value = await obterMinhaFamilia()
   return familiaAtual.value
