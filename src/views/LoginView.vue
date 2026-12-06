@@ -99,7 +99,10 @@ async function entrarNoDemo() {
 <template>
   <main class="tela">
     <div>
-      <h1 class="logo">PlanoTreino</h1>
+      <h1 class="logo" aria-label="Plano Treino Yasuragi">
+        Plano Treino
+        <span class="yasuragi" aria-hidden="true">Yasuragi <span class="kanji">安らぎ</span></span>
+      </h1>
       <p class="chamada">{{ frase }}</p>
     </div>
 
@@ -176,6 +179,22 @@ async function entrarNoDemo() {
 </template>
 
 <style scoped>
+.logo {
+  line-height: 1.05;
+}
+.yasuragi {
+  display: block;
+  margin-top: 8px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.55em;
+  /* O espaço depois da última letra deslocaria o texto para a esquerda. */
+  margin-right: -0.55em;
+}
+.kanji {
+  letter-spacing: 0.15em;
+  font-weight: 600;
+}
 .chamada {
   max-width: 36ch;
   margin: 12px auto 0;
@@ -202,7 +221,7 @@ async function entrarNoDemo() {
   background:
     linear-gradient(var(--superficie), var(--superficie)) padding-box,
     var(--gradiente) border-box;
-  box-shadow: 0 0 40px rgb(157 77 255 / 0.25);
+  box-shadow: 0 0 40px rgb(var(--roxo-rgb) / 0.25);
 }
 .passo {
   display: flex;

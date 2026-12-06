@@ -5,10 +5,17 @@ export async function listarPerfis() {
   if (MODO_DEMO) return demo.listarPerfis()
   const { data, error } = await supabase
     .from('perfis')
-    .select('id, nome, avatar, cor, user_id')
+    .select('id, nome, avatar, cor, user_id, tema')
     .order('criado_em')
   if (error) throw error
   return data
+}
+
+// Tema do app para este perfil (ver src/lib/temas.js).
+export async function definirTema(perfilId, tema) {
+  if (MODO_DEMO) return demo.definirTema(perfilId, tema)
+  const { error } = await supabase.from('perfis').update({ tema }).eq('id', perfilId)
+  if (error) throw error
 }
 
 // Liga o perfil à conta de quem está logado ("este perfil sou eu").

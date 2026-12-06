@@ -221,7 +221,7 @@ onMounted(carregar)
 .perfil:hover .avatar,
 .perfil:focus-visible .avatar {
   transform: scale(1.08);
-  box-shadow: 0 0 0 3px var(--verde), 0 0 32px rgb(43 255 136 / 0.5);
+  box-shadow: 0 0 0 3px var(--verde), 0 0 32px rgb(var(--verde-rgb) / 0.5);
 }
 @media (max-width: 560px) {
   .perfis {
@@ -245,7 +245,7 @@ onMounted(carregar)
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgb(7 7 13 / 0.8);
+  background: rgb(var(--preto-rgb) / 0.8);
 }
 .pergunta {
   width: min(340px, 100%);
@@ -259,7 +259,7 @@ onMounted(carregar)
   background:
     linear-gradient(var(--superficie), var(--superficie)) padding-box,
     var(--gradiente) border-box;
-  box-shadow: 0 0 40px rgb(157 77 255 / 0.35);
+  box-shadow: 0 0 40px rgb(var(--roxo-rgb) / 0.35);
 }
 .pergunta h2 {
   margin: 0;
@@ -307,7 +307,7 @@ onMounted(carregar)
 }
 .opcao.ativa {
   border-color: var(--verde);
-  box-shadow: 0 0 12px rgb(43 255 136 / 0.5);
+  box-shadow: 0 0 12px rgb(var(--verde-rgb) / 0.5);
 }
 .rodape {
   display: flex;

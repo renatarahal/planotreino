@@ -166,7 +166,7 @@ textarea {
 .exercicio {
   padding: 16px;
   border-radius: 16px;
-  background: rgb(20 20 31 / 0.8);
+  background: rgb(var(--superficie-rgb) / 0.8);
   border: 1px solid var(--borda);
   display: flex;
   flex-direction: column;
@@ -206,7 +206,7 @@ textarea {
   color: var(--texto);
 }
 .perigo {
-  color: #ff7ab8;
+  color: var(--perigo);
 }
 .adicionar {
   align-self: flex-start;

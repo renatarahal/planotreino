@@ -136,6 +136,11 @@ alter table public.perfis alter column familia_id set default public.minha_famil
 alter table public.perfis
   add column if not exists user_id uuid unique references auth.users(id) on delete set null;
 
+-- Tema do app escolhido por cada perfil (lista em src/lib/temas.js).
+alter table public.perfis
+  add column if not exists tema text not null default 'neon'
+  check (tema in ('neon', 'bambu', 'sol'));
+
 create index if not exists perfis_familia_idx on public.perfis (familia_id, criado_em);
 
 alter table public.perfis enable row level security;

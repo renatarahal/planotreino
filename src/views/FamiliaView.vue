@@ -417,8 +417,8 @@ button.pequeno {
 }
 button.perigo {
   background: transparent;
-  border: 1px solid #ff7ab8;
-  color: #ff7ab8;
+  border: 1px solid var(--perigo);
+  color: var(--perigo);
   font-weight: 500;
 }
 .fim {

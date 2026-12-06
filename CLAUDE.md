@@ -2,7 +2,7 @@
 
 ## Visão geral
 
-PlanoTreino é um aplicativo web progressivo (PWA) desenvolvido para uma família gerenciar e acompanhar seus treinos de academia em casa. O app roda no navegador e pode ser instalado diretamente no celular como um app nativo, sem passar por loja de aplicativos.
+PlanoTreino (nome na tela: **Plano Treino Yasuragi**; *yasuragi*, 安らぎ, é a paz interior que vem depois do esforço) é um aplicativo web progressivo (PWA) desenvolvido para uma família gerenciar e acompanhar seus treinos de academia em casa. O app roda no navegador e pode ser instalado diretamente no celular como um app nativo, sem passar por loja de aplicativos.
 
 Repositório: https://github.com/renatarahal/planotreino  
 App publicado: https://planotreino-eight.vercel.app  
@@ -111,10 +111,12 @@ src/
     treinos.js         CRUD de treinos e exercícios, marcar feito, finalizar
   components/
     ExercicioCampos.vue  Formulário reutilizável dos campos de um exercício
+    SeletorTema.vue      Janela para escolher o tema do perfil (botão 🎨 nos treinos)
     SugestoesExercicio.vue  Datalists de sugestão (grupos, equipamentos, etc.)
     TreinoEditor.vue     Formulário completo de criação e edição de treino
   lib/
     blocos.js          Agrupa exercícios por bloco e lista nomes dos blocos
+    temas.js           Lista de temas (nome, significado, amostra) e aplicarTema
     demo.js            Modo demonstração: dados em localStorage, sem Supabase
     exercicio.js       Constantes, exercício vazio, limpar e validar
     pwa.js             Captura beforeinstallprompt, detecta iOS, jaInstalado
@@ -181,7 +183,8 @@ membros          familia_id, user_id (único: uma família por pessoa),
                  papel ('admin' | 'membro'), criado_em
 convites         id, familia_id, codigo (aleatório), criado_por, expira_em (7 dias)
 perfis           id, familia_id (padrão: minha_familia()), user_id (conta ligada,
-                 opcional), nome, avatar (emoji), cor (hex), treino_atual_id, criado_em
+                 opcional), nome, avatar (emoji), cor (hex), tema ('neon' | 'bambu' | 'sol'),
+                 treino_atual_id, criado_em
 treinos          id, perfil_id, nome, foco, observacoes, ordem, criado_em
 exercicios       id, treino_id, ordem, bloco, nome, grupo_muscular, equipamento,
                  series, repeticoes, carga, descanso_segundos, metodo,
@@ -203,7 +206,9 @@ A função `finalizar_treino(p_treino, p_proximo, p_duracao_segundos, p_iniciado
 
 ## Design system
 
-Paleta de cores definida em variáveis CSS globais:
+**Temas por perfil.** Cada perfil escolhe um tema (botão 🎨 na tela de treinos), salvo na coluna `perfis.tema`. O tema vai em `<html data-tema="...">` e troca as variáveis CSS (`style.css`); sem perfil escolhido, fica o último tema usado no aparelho (`planotreino:tema`). Temas: **Neon** (padrão, energia), **Bambu** 竹 (constância: verde matcha e areia, escuro) e **Sol nascente** 日の出 (recomeço: claro, vermelho de torii e índigo). Os nomes `--verde` e `--roxo` vêm do Neon: nos outros temas são o destaque principal e o secundário. Para transparências, usar as versões `-rgb`: `rgb(var(--verde-rgb) / 0.2)`. Nunca escrever cores fixas nas telas; ao criar tema novo, incluir em `style.css`, `src/lib/temas.js` e no `check` de `perfis.tema` em `schema.sql`.
+
+Paleta do tema Neon (o padrão), em variáveis CSS globais:
 
 | Variável | Valor | Uso |
 |---|---|---|

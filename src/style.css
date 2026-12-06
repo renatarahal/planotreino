@@ -1,17 +1,78 @@
+/*
+ * Temas. Cada perfil escolhe o seu (src/lib/temas.js); o tema vai em
+ * <html data-tema="...">. Os nomes das variáveis vêm do tema Neon, o primeiro:
+ *   --preto     fundo da página        --verde  destaque principal
+ *   --superficie cartões e campos       --roxo   destaque secundário
+ * Nos outros temas "verde" e "roxo" são outras cores, mas o papel é o mesmo.
+ * As versões -rgb (só os números) servem para transparências:
+ *   rgb(var(--verde-rgb) / 0.2)
+ */
+
+/* Neon: energia lá em cima (o tema original). */
 :root {
   --preto: #07070d;
+  --preto-rgb: 7 7 13;
   --superficie: #14141f;
+  --superficie-rgb: 20 20 31;
   --borda: #2a2a3d;
   --texto: #f4f4ff;
+  --texto-rgb: 244 244 255;
   --texto-suave: #a6a6c2;
   --verde: #2bff88;
+  --verde-rgb: 43 255 136;
   --roxo: #9d4dff;
+  --roxo-rgb: 157 77 255;
+  --roxo-claro: #c9a2ff;
+  --perigo: #ff7ab8;
   --gradiente: linear-gradient(135deg, var(--verde), var(--roxo));
+  --brilho-fundo-1: 0.14;
+  --brilho-fundo-2: 0.2;
 
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--texto);
   background: var(--preto);
   color-scheme: dark;
+}
+
+/* Bambu (竹): constância. Noite num jardim zen, verde matcha e areia. */
+:root[data-tema='bambu'] {
+  --preto: #0b110d;
+  --preto-rgb: 11 17 13;
+  --superficie: #16201a;
+  --superficie-rgb: 22 32 26;
+  --borda: #2c3b31;
+  --texto: #eef1e6;
+  --texto-rgb: 238 241 230;
+  --texto-suave: #a3b1a0;
+  --verde: #a8d878;
+  --verde-rgb: 168 216 120;
+  --roxo: #ddbc78;
+  --roxo-rgb: 221 188 120;
+  --roxo-claro: #ead39f;
+  --perigo: #f2918a;
+  --brilho-fundo-1: 0.1;
+  --brilho-fundo-2: 0.1;
+}
+
+/* Sol nascente (日の出): recomeço. Papel de arroz, vermelho de torii e índigo. */
+:root[data-tema='sol'] {
+  --preto: #f4ede1;
+  --preto-rgb: 244 237 225;
+  --superficie: #fffaf1;
+  --superficie-rgb: 255 250 241;
+  --borda: #e0d2bc;
+  --texto: #2a231f;
+  --texto-rgb: 42 35 31;
+  --texto-suave: #6f6257;
+  --verde: #c0432c;
+  --verde-rgb: 192 67 44;
+  --roxo: #2e4d7d;
+  --roxo-rgb: 46 77 125;
+  --roxo-claro: #3f66a3;
+  --perigo: #b3261e;
+  --brilho-fundo-1: 0.1;
+  --brilho-fundo-2: 0.1;
+  color-scheme: light;
 }
 
 * {
@@ -24,8 +85,8 @@ body {
   min-height: 100dvh;
   -webkit-tap-highlight-color: transparent;
   background:
-    radial-gradient(circle at 15% 20%, rgb(43 255 136 / 0.14), transparent 40%),
-    radial-gradient(circle at 85% 80%, rgb(157 77 255 / 0.2), transparent 45%),
+    radial-gradient(circle at 15% 20%, rgb(var(--verde-rgb) / var(--brilho-fundo-1)), transparent 40%),
+    radial-gradient(circle at 85% 80%, rgb(var(--roxo-rgb) / var(--brilho-fundo-2)), transparent 45%),
     var(--preto);
   background-attachment: fixed;
 }
@@ -52,7 +113,7 @@ body {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 0 18px rgb(43 255 136 / 0.35));
+  filter: drop-shadow(0 0 18px rgb(var(--verde-rgb) / 0.35));
 }
 
 h1 {
@@ -73,7 +134,7 @@ input {
 input:focus {
   outline: none;
   border-color: var(--verde);
-  box-shadow: 0 0 0 3px rgb(43 255 136 / 0.2);
+  box-shadow: 0 0 0 3px rgb(var(--verde-rgb) / 0.2);
 }
 
 button {
@@ -92,7 +153,7 @@ button {
 @media (hover: hover) {
   button:hover:not(:disabled) {
     transform: translateY(-1px);
-    box-shadow: 0 6px 24px rgb(157 77 255 / 0.45);
+    box-shadow: 0 6px 24px rgb(var(--roxo-rgb) / 0.45);
   }
 }
 
@@ -130,6 +191,6 @@ a {
 }
 
 .erro {
-  color: #ff7ab8;
+  color: var(--perigo);
   margin: 0;
 }

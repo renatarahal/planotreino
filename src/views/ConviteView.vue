@@ -161,7 +161,7 @@ function agoraNao() {
   background:
     linear-gradient(var(--superficie), var(--superficie)) padding-box,
     var(--gradiente) border-box;
-  box-shadow: 0 0 40px rgb(157 77 255 / 0.25);
+  box-shadow: 0 0 40px rgb(var(--roxo-rgb) / 0.25);
 }
 h2 {
   margin: 0;

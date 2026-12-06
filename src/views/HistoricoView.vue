@@ -234,7 +234,7 @@ onMounted(carregar)
 @media (hover: hover) {
   .btn-nav:hover {
     border-color: var(--verde);
-    box-shadow: 0 0 14px rgb(43 255 136 / 0.25);
+    box-shadow: 0 0 14px rgb(var(--verde-rgb) / 0.25);
   }
 }
 .vazio {
@@ -329,7 +329,7 @@ onMounted(carregar)
   background: var(--gradiente);
   color: var(--preto);
   font-weight: 800;
-  box-shadow: 0 0 12px rgb(43 255 136 / 0.35);
+  box-shadow: 0 0 12px rgb(var(--verde-rgb) / 0.35);
 }
 .dia.hoje {
   outline: 2px solid var(--roxo);
@@ -384,12 +384,12 @@ summary::-webkit-details-marker {
   font-size: 0.8rem;
   padding: 3px 10px;
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.06);
+  background: rgb(var(--texto-rgb) / 0.06);
   color: var(--texto-suave);
 }
 .etiqueta.destaque,
 .etiqueta.completo {
-  background: rgb(43 255 136 / 0.15);
+  background: rgb(var(--verde-rgb) / 0.15);
   color: var(--verde);
   font-weight: 700;
 }
@@ -432,7 +432,7 @@ summary::-webkit-details-marker {
   text-align: right;
 }
 .perigo {
-  color: #ff7ab8;
+  color: var(--perigo);
   font-size: 0.85rem;
   padding: 8px 14px;
 }

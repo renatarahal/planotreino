@@ -134,6 +134,10 @@ export const demo = {
     })
     localStorage.setItem(CHAVE_PERFIS, JSON.stringify(perfis))
   },
+  definirTema(perfilId, tema) {
+    const perfis = demo.listarPerfis().map((p) => (p.id === perfilId ? { ...p, tema } : p))
+    localStorage.setItem(CHAVE_PERFIS, JSON.stringify(perfis))
+  },
   excluirMinhaConta() {
     const membros = lerMembros()
     const outros = membros.filter((m) => !m.eu)

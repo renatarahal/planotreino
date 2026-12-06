@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { VueDraggable } from 'vue-draggable-plus'
 import ExercicioCampos from '../components/ExercicioCampos.vue'
 import SugestoesExercicio from '../components/SugestoesExercicio.vue'
+import SeletorTema from '../components/SeletorTema.vue'
 import TreinoEditor from '../components/TreinoEditor.vue'
 import { agruparPorBloco, nomesDosBlocos } from '../lib/blocos'
 import { limparExercicio, validarExercicio } from '../lib/exercicio'
@@ -24,6 +25,7 @@ import { perfilAtual } from '../session'
 
 const frase = fraseDoDia()
 const dicaIOS = ref(false)
+const escolhendoTema = ref(false)
 
 const perfil = perfilAtual.value
 const treinos = ref([])
@@ -334,6 +336,14 @@ onUnmounted(() => clearInterval(relogio))
               <circle cx="16" cy="15" r="1.2" fill="currentColor"/>
             </svg>
           </RouterLink>
+          <button class="btn-nav" aria-label="Escolher tema" @click="escolhendoTema = true">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.8-1.9 0-.5-.2-.9-.5-1.3-.3-.3-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.3-4-7.7-9-7.7z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <circle cx="7.5" cy="11.5" r="1.3" fill="currentColor"/>
+              <circle cx="10.5" cy="7.5" r="1.3" fill="currentColor"/>
+              <circle cx="15" cy="8" r="1.3" fill="currentColor"/>
+            </svg>
+          </button>
           <RouterLink to="/perfis" class="btn-nav" aria-label="Trocar perfil">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2"/>
@@ -345,6 +355,8 @@ onUnmounted(() => clearInterval(relogio))
       </div>
       <p class="frase-dia">{{ frase }}</p>
     </header>
+
+    <SeletorTema v-if="escolhendoTema" @fechar="escolhendoTema = false" />
 
     <div v-if="podeInstalar && !jaInstalado" class="barra-instalar">
       <button class="btn-instalar" @click="instalar">
@@ -552,8 +564,8 @@ onUnmounted(() => clearInterval(relogio))
   transition: background 0.15s, box-shadow 0.15s;
 }
 .btn-instalar:hover:not(:disabled) {
-  background: rgb(43 255 136 / 0.1);
-  box-shadow: 0 0 20px rgb(43 255 136 / 0.3);
+  background: rgb(var(--verde-rgb) / 0.1);
+  box-shadow: 0 0 20px rgb(var(--verde-rgb) / 0.3);
   transform: none;
 }
 .btn-instalar.ios {
@@ -561,8 +573,8 @@ onUnmounted(() => clearInterval(relogio))
   color: var(--roxo);
 }
 .btn-instalar.ios:hover:not(:disabled) {
-  background: rgb(157 77 255 / 0.1);
-  box-shadow: 0 0 20px rgb(157 77 255 / 0.3);
+  background: rgb(var(--roxo-rgb) / 0.1);
+  box-shadow: 0 0 20px rgb(var(--roxo-rgb) / 0.3);
 }
 .icone-instalar {
   width: 20px;
@@ -599,6 +611,7 @@ onUnmounted(() => clearInterval(relogio))
   background: var(--superficie);
   border: 1px solid var(--borda);
   color: var(--verde);
+  padding: 0;
   transition: border-color 0.15s, box-shadow 0.15s;
   text-decoration: none;
 }
@@ -609,7 +622,7 @@ onUnmounted(() => clearInterval(relogio))
 @media (hover: hover) {
   .btn-nav:hover {
     border-color: var(--verde);
-    box-shadow: 0 0 14px rgb(43 255 136 / 0.25);
+    box-shadow: 0 0 14px rgb(var(--verde-rgb) / 0.25);
   }
 }
 .aviso {
@@ -618,7 +631,7 @@ onUnmounted(() => clearInterval(relogio))
   gap: 12px;
   padding: 12px 16px;
   border-radius: 12px;
-  background: rgb(43 255 136 / 0.12);
+  background: rgb(var(--verde-rgb) / 0.12);
   border: 1px solid var(--verde);
   color: var(--verde);
   font-weight: 700;
@@ -650,10 +663,10 @@ onUnmounted(() => clearInterval(relogio))
   z-index: 5;
   padding: 12px 16px;
   border-radius: 16px;
-  background: rgb(20 20 31 / 0.92);
+  background: rgb(var(--superficie-rgb) / 0.92);
   backdrop-filter: blur(8px);
   border: 1px solid var(--verde);
-  box-shadow: 0 0 24px rgb(43 255 136 / 0.2);
+  box-shadow: 0 0 24px rgb(var(--verde-rgb) / 0.2);
 }
 .cronometro {
   display: flex;
@@ -841,7 +854,7 @@ onUnmounted(() => clearInterval(relogio))
   border: 2px dashed var(--verde);
 }
 .escolhido {
-  box-shadow: 0 0 24px rgb(157 77 255 / 0.45);
+  box-shadow: 0 0 24px rgb(var(--roxo-rgb) / 0.45);
 }
 .item.editando {
   border-color: var(--roxo);
@@ -865,7 +878,7 @@ onUnmounted(() => clearInterval(relogio))
   flex: 1;
 }
 .perigo {
-  color: #ff7ab8;
+  color: var(--perigo);
 }
 .item {
   display: flex;
@@ -932,17 +945,17 @@ onUnmounted(() => clearInterval(relogio))
   font-size: 0.8rem;
   padding: 3px 10px;
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.06);
+  background: rgb(var(--texto-rgb) / 0.06);
   color: var(--texto-suave);
 }
 .etiqueta.destaque {
-  background: rgb(43 255 136 / 0.15);
+  background: rgb(var(--verde-rgb) / 0.15);
   color: var(--verde);
   font-weight: 700;
 }
 .etiqueta.roxa {
-  background: rgb(157 77 255 / 0.2);
-  color: #c9a2ff;
+  background: rgb(var(--roxo-rgb) / 0.2);
+  color: var(--roxo-claro);
 }
 .obs {
   margin: 0;

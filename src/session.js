@@ -2,6 +2,7 @@ import { ref, watch } from 'vue'
 import { supabase } from './lib/supabase'
 import { MODO_DEMO, demo } from './lib/demo'
 import { obterMinhaFamilia } from './api/familia'
+import { aplicarTema } from './lib/temas'
 
 const CHAVE_PERFIL = 'planotreino:perfil'
 
@@ -12,6 +13,19 @@ watch(perfilAtual, (perfil) => {
   if (perfil) localStorage.setItem(CHAVE_PERFIL, JSON.stringify(perfil))
   else localStorage.removeItem(CHAVE_PERFIL)
 })
+
+// Cada perfil tem o seu tema. Sem perfil escolhido, fica o último usado neste
+// aparelho (assim a tela de login não muda de cor de repente).
+const CHAVE_TEMA = 'planotreino:tema'
+watch(
+  () => perfilAtual.value?.tema,
+  (tema) => {
+    const escolhido = tema ?? localStorage.getItem(CHAVE_TEMA)
+    if (tema) localStorage.setItem(CHAVE_TEMA, tema)
+    aplicarTema(escolhido)
+  },
+  { immediate: true },
+)
 
 // Família de quem está logado: { id, nome, papel }.
 // undefined = ainda não carregada; null = a pessoa ainda não tem família.
