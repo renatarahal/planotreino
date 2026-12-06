@@ -6,6 +6,8 @@ import { fraseDoDia } from '../frases'
 import { MODO_DEMO, SENHA_DEMO } from '../lib/demo'
 
 const frase = fraseDoDia()
+// Código por e-mail só aparece com VITE_LOGIN_CODIGO=true (precisa de SMTP próprio no Supabase).
+const LOGIN_CODIGO = import.meta.env.VITE_LOGIN_CODIGO === 'true'
 const convite = convitePendente()
 const router = useRouter()
 const erro = ref('')
@@ -124,6 +126,7 @@ async function entrarNoDemo() {
         Entrar com Google
       </button>
 
+      <template v-if="LOGIN_CODIGO">
       <p class="ou"><span>ou</span></p>
 
       <form v-if="!codigoEnviado" class="passo" @submit.prevent="pedirCodigo">
@@ -162,6 +165,7 @@ async function entrarNoDemo() {
           <button type="button" class="link" :disabled="carregando" @click="outroEmail">Usar outro e-mail</button>
         </div>
       </form>
+      </template>
 
       <p v-if="aviso" class="aviso">{{ aviso }}</p>
       <p v-if="erro" class="erro">{{ erro }}</p>

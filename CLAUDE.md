@@ -62,6 +62,7 @@ Arquivo `.env.local` (não vai para o Git):
 VITE_SUPABASE_URL=https://vdvgpkdbeeitlrzovswg.supabase.co
 VITE_SUPABASE_ANON_KEY=sb_publishable_...
 VITE_FAMILY_EMAIL=email-da-conta-da-familia   # só na main (senha compartilhada)
+VITE_LOGIN_CODIGO=true   # opcional: mostra o login com código por e-mail (exige SMTP)
 VITE_EMAIL_CONTATO=...   # opcional: contato mostrado na política de privacidade
 VITE_DEMO=true   # opcional, só no npm run dev
 ```
