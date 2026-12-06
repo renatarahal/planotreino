@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { criarPerfil, listarPerfis } from '../api/perfis'
+import { criarPerfil, definirMeuPerfil, listarPerfis } from '../api/perfis'
 import { familiaAtual, meuUserId, perfilAtual, sair } from '../session'
 
 const AVATARES = ['🏋️', '💪', '🏃', '🚴', '🧘', '🤸', '🥊', '⚽', '🦁', '🐯', '🦊', '🐼']
@@ -32,9 +32,46 @@ async function carregar() {
   }
 }
 
+// Quem ainda não tem perfil ligado à conta: ao tocar num perfil livre, o app
+// pergunta uma vez "Este perfil é seu?". "Não" fica lembrado neste aparelho.
+const perguntando = ref(null)
+const salvandoMeu = ref(false)
+const chaveNaoPerguntar = () => `planotreino:nao-perguntar-perfil:${meuId.value}`
+
 function escolher(perfil) {
+  const jaTenhoPerfil = perfis.value.some((p) => meuId.value && p.user_id === meuId.value)
+  if (meuId.value && !perfil.user_id && !jaTenhoPerfil && !localStorage.getItem(chaveNaoPerguntar())) {
+    perguntando.value = perfil
+    return
+  }
+  abrir(perfil)
+}
+
+function abrir(perfil) {
   perfilAtual.value = perfil
   router.push('/treinos')
+}
+
+async function souEu() {
+  const perfil = perguntando.value
+  salvandoMeu.value = true
+  try {
+    await definirMeuPerfil(perfil.id, meuId.value)
+    sessionStorage.setItem(CHAVE_AUTO, '1')
+  } catch {
+    // Não conseguiu ligar: segue para o treino mesmo assim; dá para ligar depois em Família.
+  } finally {
+    salvandoMeu.value = false
+  }
+  perguntando.value = null
+  abrir({ ...perfil, user_id: meuId.value })
+}
+
+function soUsando() {
+  localStorage.setItem(chaveNaoPerguntar(), '1')
+  const perfil = perguntando.value
+  perguntando.value = null
+  abrir(perfil)
 }
 
 async function salvarNovo() {
@@ -114,7 +151,17 @@ onMounted(carregar)
     </form>
 
     <div class="rodape">
-      <button class="secundario" @click="router.push('/familia')">👨‍👩‍👧 Família</button>
+      <div v-if="perguntando" class="fundo" @click.self="perguntando = null">
+      <div class="pergunta" role="dialog" aria-modal="true" aria-labelledby="titulo-pergunta">
+        <span class="avatar pequeno" :style="{ background: perguntando.cor }">{{ perguntando.avatar }}</span>
+        <h2 id="titulo-pergunta">Este perfil é seu?</h2>
+        <p>Se for, o app abre direto em <strong>{{ perguntando.nome }}</strong> quando você entrar.</p>
+        <button :disabled="salvandoMeu" @click="souEu">{{ salvandoMeu ? 'Salvando...' : 'Sim, sou eu' }}</button>
+        <button class="secundario" :disabled="salvandoMeu" @click="soUsando">Não, só estou usando</button>
+      </div>
+    </div>
+
+    <button class="secundario" @click="router.push('/familia')">👨‍👩‍👧 Família</button>
       <button class="secundario" @click="sairDaConta">Sair</button>
     </div>
   </main>
@@ -190,6 +237,48 @@ onMounted(carregar)
   margin-top: -6px;
   font-size: 0.75rem;
   color: var(--verde);
+}
+.fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(7 7 13 / 0.8);
+}
+.pergunta {
+  width: min(340px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 28px 24px;
+  border-radius: 20px;
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--superficie), var(--superficie)) padding-box,
+    var(--gradiente) border-box;
+  box-shadow: 0 0 40px rgb(157 77 255 / 0.35);
+}
+.pergunta h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+.pergunta p {
+  margin: 0 0 6px;
+  color: var(--texto-suave);
+}
+.pergunta strong {
+  color: var(--verde);
+}
+.pergunta button {
+  width: 100%;
+}
+.avatar.pequeno {
+  width: 72px;
+  height: 72px;
+  font-size: 34px;
 }
 .adicionar {
   background: var(--superficie);
