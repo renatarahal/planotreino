@@ -5,7 +5,7 @@
 PlanoTreino (nome na tela: **Plano Treino Yasuragi**; *yasuragi*, 安らぎ, é a paz interior que vem depois do esforço) é um aplicativo web progressivo (PWA) desenvolvido para uma família gerenciar e acompanhar seus treinos de academia em casa. O app roda no navegador e pode ser instalado diretamente no celular como um app nativo, sem passar por loja de aplicativos.
 
 Repositório: https://github.com/renatarahal/planotreino  
-App publicado: https://planotreino-eight.vercel.app  
+App publicado: https://planotreino-yasuragi.vercel.app (o endereço antigo, `planotreino-eight.vercel.app`, redireciona para ele)  
 Banco de dados: Supabase (PostgreSQL), projeto `vdvgpkdbeeitlrzovswg`, região East US (Ohio)
 
 ---
@@ -28,15 +28,17 @@ Banco de dados: Supabase (PostgreSQL), projeto `vdvgpkdbeeitlrzovswg`, região E
 
 ## Modelo de acesso
 
-**Em produção (branch `main`):** o app usa **uma única conta no Supabase Auth** compartilhada pela família. A tela de login pede só a senha. O e-mail da conta fica em `VITE_FAMILY_EMAIL` no `.env.local` e nunca vai para o repositório. As regras de acesso (RLS) liberam tudo para qualquer usuário autenticado. Novos cadastros estão desabilitados em **Authentication > Sign In / Providers**.
+O banco é **por família**. Cada pessoa entra com a **própria conta** e participa de uma família só (tabela `membros`). As regras de acesso (RLS) deixam cada pessoa ver e editar só os dados da própria família.
 
-**Em desenvolvimento (branch `multi-familia`):** o banco passa a ser **por família** (ver "Migração para várias famílias" no fim). Cada pessoa tem a própria conta e participa de uma família só (tabela `membros`). As regras de acesso deixam cada pessoa ver e editar só os dados da própria família. A tela de login tem **"Entrar com Google"** e **"Entrar com código por e-mail"** (código de 6 dígitos digitado no app, `signInWithOtp` + `verifyOtp`); a senha compartilhada saiu do front-end. Quem entra sem família cai em `/bem-vindo` ("Criar sua família"). O Google com o mesmo e-mail da conta antiga cai na mesma conta (o Supabase liga as identidades), que a migração torna administradora da "Família Rahal".
+- **Login:** só **"Entrar com Google"**. O login com código de 6 dígitos por e-mail (`signInWithOtp` + `verifyOtp`) já está pronto no código, mas fica escondido até configurar o envio de e-mail (ver "Pendências" no fim). Para mostrar, ligue `VITE_LOGIN_CODIGO=true`.
+- **Sem senha compartilhada:** a antiga conta da família virou a conta Google da Renata, administradora da "Família Rahal". A senha dela foi trocada por uma aleatória que ninguém conhece.
+- Quem entra sem família cai em `/bem-vindo` ("Criar sua família"). Para entrar numa família existente, só com o link de convite.
 
 **Configuração do login (feita à mão, por projeto Supabase):**
 - Google Cloud: tela de consentimento OAuth (Externo) e um ID do cliente OAuth "Aplicativo da Web", com URI de redirecionamento `https://<projeto>.supabase.co/auth/v1/callback`.
 - Supabase > Authentication > Sign In / Providers: Google ligado com Client ID e Secret; "Allow new users to sign up" ligado.
 - Supabase > Authentication > URL Configuration: Site URL e Redirect URLs (link do app `/**` e `http://localhost:5173/**`).
-- Supabase > Authentication > Emails > Magic Link: modelo em português mostrando `{{ .Token }}` (o código), não o link.
+- Supabase > Authentication > Emails > Magic Link (só para o login com código, depois de configurar o SMTP): modelo em português mostrando `{{ .Token }}` (o código), não o link.
 
 A chave pública `anon` do Supabase é usada no front-end. A chave `service_role` nunca é exposta.
 
@@ -62,13 +64,10 @@ Arquivo `.env.local` (não vai para o Git):
 ```
 VITE_SUPABASE_URL=https://vdvgpkdbeeitlrzovswg.supabase.co
 VITE_SUPABASE_ANON_KEY=sb_publishable_...
-VITE_FAMILY_EMAIL=email-da-conta-da-familia   # só na main (senha compartilhada)
 VITE_LOGIN_CODIGO=true   # opcional: mostra o login com código por e-mail (exige SMTP)
 VITE_EMAIL_CONTATO=...   # opcional: contato mostrado na política de privacidade
 VITE_DEMO=true   # opcional, só no npm run dev
 ```
-
-Na branch `multi-familia` o `VITE_FAMILY_EMAIL` não é mais usado.
 
 Arquivo `.env.example` documenta as variáveis sem valores reais.
 
@@ -264,7 +263,9 @@ Inputs: fundo `--superficie`, borda `--borda`, foco com borda verde e glow.
 ## Funcionalidades implementadas
 
 ### Autenticação
-- Tela de login com senha única da família.
+- Login com Google (código por e-mail pronto, mas escondido). Cada pessoa tem a própria conta.
+- Família: criar família, convidar por link (só o admin), papéis admin/membro, remover pessoa, sair da família, excluir a conta. Tela Família pelo botão na tela de perfis.
+- Política de privacidade em `/privacidade`, aberta sem login.
 - Frase motivacional zoeira que muda todo dia (30 frases), igual para toda a família.
 - Modo demonstração para desenvolvimento local: `VITE_DEMO=true`, senha `treino123`, dados em localStorage, sem Supabase.
 - Guardas de navegação no router: redireciona para login se não autenticado, para perfis se não houver perfil selecionado.
@@ -278,7 +279,7 @@ Inputs: fundo `--superficie`, borda `--borda`, foco com borda verde e glow.
 
 ### Tela de treinos
 - Frase motivacional diária logo abaixo do nome do perfil.
-- Botões de navegação com ícone SVG (histórico, trocar perfil).
+- Botões de navegação com ícone SVG (histórico, tema 🎨, trocar perfil).
 - Botão de instalar o PWA: verde no Android (abre diálogo nativo), roxo no iPhone (mostra instrução do Safari). Some após instalar.
 - **Abas:** uma por treino (A, B, C…). A aba "da vez" tem etiqueta verde. Botão `+` cria novo treino.
 - **Bloco / seção:** exercícios agrupados visualmente por bloco (ex.: Aquecimento, Treino Principal, Complementar). Título do bloco em verde maiúsculo antes de cada grupo.
@@ -332,26 +333,24 @@ Inputs: fundo `--superficie`, borda `--borda`, foco com borda verde e glow.
 
 ---
 
-## Migração para várias famílias (em andamento, branch `multi-familia`)
+## Migração para várias famílias (concluída e publicada em 2026-12-06)
 
 Decisões: login com Google e com código de 6 dígitos por e-mail (não link mágico, que no iPhone abre no Safari e não no app instalado); convite por link compartilhável (WhatsApp), válido por 7 dias; só o administrador convida; uma família por pessoa; perfis continuam existindo e podem ou não estar ligados a uma conta.
 
-Etapas:
-1. Ambiente de teste (Supabase de teste, variáveis "Preview" na Vercel, branch `multi-familia`).
-2. ✅ Banco (aplicado e validado no projeto de teste em 2026-12-06, com os dados reais copiados da produção): `familias`, `membros`, `convites`, regras de acesso por família, migração dos dados (`migracao_familias.sql` e depois `schema.sql`), testes (`testes_acesso.sql`).
-3. ✅ Login com Google (configurado e testado no projeto de teste em 2026-12-06: a conta antiga foi reconhecida, e uma segunda família ficou isolada). Pendentes: código por e-mail (o Supabase só libera editar o modelo do e-mail com SMTP próprio) e teste no iPhone com o app instalado.
-4. ✅ Telas para criar família, gerar link de convite e entrar por convite (testado no link de teste em 2026-12-06: uma segunda conta entrou na Família Rahal como membro pelo link). `membros_da_familia()` já aplicada no projeto de teste.
-5. ✅ Perfis, treinos e histórico já filtram pela família (regras de acesso). Perfil ligado à conta: escolhido em Família > Meu perfil; logo após entrar, o app abre direto nele (uma vez por sessão, marca `planotreino:perfil-automatico` no `sessionStorage`).
-6. ✅ Política de privacidade em `/privacidade` e "Excluir minha conta" na tela Família (`excluir_minha_conta()` aplicada e testada no projeto de teste).
-7. Migrar a produção e publicar.
+Etapas, todas ✅:
+1. Ambiente de teste (Supabase de teste, variáveis "Preview" na Vercel).
+2. Banco por família: `familias`, `membros`, `convites`, regras de acesso, migração dos dados (`migracao_familias.sql` e depois `schema.sql`), testes (`testes_acesso.sql`).
+3. Login com Google (a conta antiga foi reconhecida pelo mesmo e-mail).
+4. Telas para criar família, gerar link de convite e entrar por convite.
+5. Perfis, treinos e histórico filtrados pela família. Perfil ligado à conta: escolhido em Família > Meu perfil ou pela pergunta "Este perfil é seu?"; logo após entrar, o app abre direto nele (uma vez por sessão, `planotreino:perfil-automatico` no `sessionStorage`).
+6. Política de privacidade e "Excluir minha conta".
+7. Produção migrada e publicada: backup antes, banco migrado sem perda de dados, Google ligado no Supabase de produção (cadastros liberados), tela de consentimento do Google Cloud publicada, endereço novo `planotreino-yasuragi.vercel.app`, senha compartilhada fechada (sessões antigas encerradas) e `VITE_FAMILY_EMAIL` removido da Vercel.
 
-**Atenção ao publicar:** a conta compartilhada usa o Gmail da Renata. Ao entrar com o Google com esse e-mail, o Supabase liga o login à conta existente, que continua administradora. Mas a senha compartilhada continua valendo para essa conta e a família a conhece: trocar a senha ou desligar o login por senha na publicação.
+A branch `multi-familia` era a de desenvolvimento dessa migração; hoje está igual à `main`.
 
-**Lista da publicação (etapa 7):**
-- Google Cloud: publicar a tela de consentimento (sair do modo de teste), com página inicial `https://<endereço>/` e política de privacidade `https://<endereço>/privacidade`, e incluir o link de produção nas origens.
-- Vercel: cadastrar `VITE_EMAIL_CONTATO` (Production) para a política mostrar um contato.
-- Supabase produção: ligar o Google, configurar URLs e o modelo do e-mail com o código, ligar "Allow new users to sign up".
-- Serviço de envio de e-mail próprio (SMTP, ex.: Resend): o envio padrão do Supabase só manda para membros da equipe do projeto e tem limite baixo.
-- Desligar o login por senha (ou trocar a senha compartilhada).
-- Remover `VITE_FAMILY_EMAIL` da Vercel (Preview e Production).
-- Trocar o endereço para `planotreino-yasuragi.vercel.app` (Vercel > Settings > Domains), mantendo o antigo redirecionando para o novo. Atualizar o novo endereço nas origens do Google Cloud e no Site URL / Redirect URLs do Supabase de produção. Quem tem o app instalado precisa reinstalar a partir do endereço novo.
+## Pendências
+
+- **Login com código por e-mail:** configurar um serviço de envio próprio (SMTP; ex.: Gmail com senha de app, ou Resend) em Supabase > Authentication > Emails. O envio padrão do Supabase só manda para a equipe do projeto e tem limite baixo. Depois, trocar o modelo Magic Link para mostrar `{{ .Token }}` (o código) e ligar `VITE_LOGIN_CODIGO=true` na Vercel (Production). Fazer primeiro no projeto de teste.
+- **iPhone:** o login com Google no app instalado no iPhone não foi testado (não há iPhone para testar). Se o Google abrir fora do app e não voltar logado, o código por e-mail é a saída.
+- **Contato na política de privacidade (opcional):** cadastrar `VITE_EMAIL_CONTATO` na Vercel (Production).
+- **Testes do fluxo completo (opcional):** Playwright no modo demonstração.
