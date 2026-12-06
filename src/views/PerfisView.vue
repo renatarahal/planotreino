@@ -1,18 +1,91 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { criarPerfil, definirMeuPerfil, listarPerfis } from '../api/perfis'
+import PerfilFormulario from '../components/PerfilFormulario.vue'
+import { atualizarPerfil, criarPerfil, definirMeuPerfil, excluirPerfil, listarPerfis } from '../api/perfis'
+import { listarTreinos, salvarTreino } from '../api/treinos'
+import { copiarTreino, treinoSugerido } from '../lib/treinoInicial'
 import { familiaAtual, meuUserId, perfilAtual, sair } from '../session'
-
-const AVATARES = ['🏋️', '💪', '🏃', '🚴', '🧘', '🤸', '🥊', '⚽', '🦁', '🐯', '🦊', '🐼']
-const CORES = ['#2bff88', '#9d4dff', '#00e5ff', '#ff3df2', '#c6ff00', '#ff9f1c']
 
 const router = useRouter()
 const perfis = ref([])
 const meuId = ref(null)
 const erro = ref('')
-const adicionando = ref(false)
-const novo = ref({ nome: '', avatar: AVATARES[0], cor: CORES[0] })
+
+// Modo "Editar perfis": tocar num perfil abre o formulário em vez dos treinos.
+const modoEdicao = ref(false)
+// Formulário aberto: { perfil: null } para criar, { perfil } para editar.
+const formulario = ref(null)
+const salvandoPerfil = ref(false)
+const erroFormulario = ref('')
+
+// Apagar: quem administra a família, ou a própria pessoa do perfil.
+function podeApagar(perfil) {
+  return familiaAtual.value?.papel === 'admin' || (!!meuId.value && perfil.user_id === meuId.value)
+}
+
+function abrirFormulario(perfil = null) {
+  erroFormulario.value = ''
+  formulario.value = { perfil }
+}
+
+async function salvarPerfil(dados) {
+  salvandoPerfil.value = true
+  erroFormulario.value = ''
+  const perfil = formulario.value.perfil
+  const { inicio, ...campos } = dados
+  let idCriado = null
+  try {
+    if (perfil) await atualizarPerfil(perfil.id, campos)
+    else idCriado = await criarPerfil(campos)
+  } catch {
+    erroFormulario.value = perfil ? 'Não foi possível salvar o perfil.' : 'Não foi possível criar o perfil.'
+    salvandoPerfil.value = false
+    return
+  }
+  if (idCriado) {
+    try {
+      await prepararTreinos(idCriado, inicio)
+    } catch {
+      erro.value = `${campos.nome} foi criado, mas não foi possível preparar os treinos. Dá para criar pelo botão + nos treinos.`
+    }
+  }
+  salvandoPerfil.value = false
+  // O perfil aberto neste aparelho também muda (nome e avatar na tela de treinos).
+  if (perfil && perfilAtual.value?.id === perfil.id) perfilAtual.value = { ...perfilAtual.value, ...campos }
+  formulario.value = null
+  await carregar()
+}
+
+// Perfil novo: treino sugerido, cópia dos treinos de outro perfil ou nada.
+async function prepararTreinos(perfilId, inicio) {
+  if (inicio?.tipo === 'sugestao') return salvarTreino(perfilId, treinoSugerido())
+  if (inicio?.tipo === 'copia' && inicio.perfilId) {
+    for (const t of await listarTreinos(inicio.perfilId)) await salvarTreino(perfilId, copiarTreino(t))
+  }
+}
+
+async function apagarPerfil() {
+  const perfil = formulario.value.perfil
+  salvandoPerfil.value = true
+  erroFormulario.value = ''
+  try {
+    await excluirPerfil(perfil.id)
+  } catch {
+    erroFormulario.value = 'Não foi possível apagar o perfil.'
+    return
+  } finally {
+    salvandoPerfil.value = false
+  }
+  if (perfilAtual.value?.id === perfil.id) perfilAtual.value = null
+  formulario.value = null
+  await carregar()
+}
+
+function tocarPerfil(perfil) {
+  if (modoEdicao.value) abrirFormulario(perfil)
+  else escolher(perfil)
+}
 
 // Logo depois de entrar, quem tem perfil ligado à conta vai direto para ele
 // (uma vez por sessão do navegador; "Trocar perfil" volta para cá normalmente).
@@ -74,20 +147,6 @@ function soUsando() {
   abrir(perfil)
 }
 
-async function salvarNovo() {
-  const nome = novo.value.nome.trim()
-  if (!nome) return
-  try {
-    await criarPerfil({ ...novo.value, nome })
-  } catch {
-    erro.value = 'Não foi possível criar o perfil.'
-    return
-  }
-  adicionando.value = false
-  novo.value = { nome: '', avatar: AVATARES[0], cor: CORES[0] }
-  await carregar()
-}
-
 async function sairDaConta() {
   await sair()
   router.push('/login')
@@ -100,58 +159,48 @@ onMounted(carregar)
   <main class="tela">
     <div>
       <p v-if="familiaAtual" class="familia">{{ familiaAtual.nome }}</p>
-      <h1>Quem vai treinar?</h1>
+      <h1>{{ modoEdicao ? 'Editar perfis' : 'Quem vai treinar?' }}</h1>
+      <p v-if="modoEdicao" class="dica">Toque no perfil que quer mudar.</p>
     </div>
     <p v-if="erro" class="erro">{{ erro }}</p>
 
-    <ul class="perfis">
+    <ul class="perfis" :class="{ editando: modoEdicao }">
       <li v-for="p in perfis" :key="p.id">
-        <button class="perfil" @click="escolher(p)">
-          <span class="avatar" :style="{ background: p.cor }">{{ p.avatar }}</span>
+        <button
+          class="perfil"
+          :aria-label="modoEdicao ? `Editar ${p.nome}` : undefined"
+          @click="tocarPerfil(p)"
+        >
+          <span class="avatar" :style="{ background: p.cor }">
+            {{ p.avatar }}
+            <span v-if="modoEdicao" class="lapis" aria-hidden="true">✏️</span>
+          </span>
           <span class="nome">{{ p.nome }}</span>
           <span v-if="meuId && p.user_id === meuId" class="voce">você</span>
         </button>
       </li>
-      <li>
-        <button class="perfil" @click="adicionando = true">
+      <li v-if="!modoEdicao">
+        <button class="perfil" @click="abrirFormulario()">
           <span class="avatar adicionar">+</span>
           <span class="nome">Adicionar perfil</span>
         </button>
       </li>
     </ul>
 
-    <form v-if="adicionando" class="novo" @submit.prevent="salvarNovo">
-      <input v-model="novo.nome" placeholder="Nome" maxlength="40" required autofocus />
-      <div class="opcoes">
-        <button
-          v-for="a in AVATARES"
-          :key="a"
-          type="button"
-          class="opcao"
-          :class="{ ativa: novo.avatar === a }"
-          @click="novo.avatar = a"
-        >{{ a }}</button>
-      </div>
-      <div class="opcoes">
-        <button
-          v-for="c in CORES"
-          :key="c"
-          type="button"
-          class="opcao cor"
-          :class="{ ativa: novo.cor === c }"
-          :style="{ background: c }"
-          :aria-label="`Cor ${c}`"
-          @click="novo.cor = c"
-        />
-      </div>
-      <div class="acoes">
-        <button type="button" class="secundario" @click="adicionando = false">Cancelar</button>
-        <button type="submit">Salvar</button>
-      </div>
-    </form>
+    <PerfilFormulario
+      v-if="formulario"
+      :key="formulario.perfil?.id ?? 'novo'"
+      :perfil="formulario.perfil"
+      :pode-apagar="!!formulario.perfil && podeApagar(formulario.perfil)"
+      :outros-perfis="perfis"
+      :salvando="salvandoPerfil"
+      :erro="erroFormulario"
+      @salvar="salvarPerfil"
+      @apagar="apagarPerfil"
+      @fechar="formulario = null"
+    />
 
-    <div class="rodape">
-      <div v-if="perguntando" class="fundo" @click.self="perguntando = null">
+    <div v-if="perguntando" class="fundo" @click.self="perguntando = null">
       <div class="pergunta" role="dialog" aria-modal="true" aria-labelledby="titulo-pergunta">
         <span class="avatar pequeno" :style="{ background: perguntando.cor }">{{ perguntando.avatar }}</span>
         <h2 id="titulo-pergunta">Este perfil é seu?</h2>
@@ -161,8 +210,15 @@ onMounted(carregar)
       </div>
     </div>
 
-    <button class="secundario" @click="router.push('/familia')">👨‍👩‍👧 Família</button>
-      <button class="secundario" @click="sairDaConta">Sair</button>
+    <div class="rodape">
+      <template v-if="modoEdicao">
+        <button @click="modoEdicao = false">Pronto</button>
+      </template>
+      <template v-else>
+        <button v-if="perfis.length" class="secundario" @click="modoEdicao = true">✏️ Editar perfis</button>
+        <button class="secundario" @click="router.push('/familia')">👨‍👩‍👧 Família</button>
+        <button class="secundario" @click="sairDaConta">Sair</button>
+      </template>
     </div>
   </main>
 </template>
@@ -208,6 +264,7 @@ onMounted(carregar)
   color: var(--verde);
 }
 .avatar {
+  position: relative;
   width: 120px;
   height: 120px;
   border-radius: 50%;
@@ -285,39 +342,31 @@ onMounted(carregar)
   color: var(--roxo);
   border: 2px dashed var(--roxo);
 }
-.novo {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: min(360px, 90vw);
-}
-.opcoes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.opcao {
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border-radius: 50%;
-  font-size: 20px;
-  background: var(--superficie);
-  border: 2px solid transparent;
-}
-.opcao.ativa {
-  border-color: var(--verde);
-  box-shadow: 0 0 12px rgb(var(--verde-rgb) / 0.5);
-}
 .rodape {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 12px;
 }
-.acoes {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
+.dica {
+  margin: 0;
+  color: var(--texto-suave);
+}
+/* Modo edição: lápis no canto de cada avatar */
+.lapis {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  background: var(--superficie);
+  border: 2px solid var(--verde);
+}
+.perfis.editando .avatar {
+  box-shadow: 0 0 0 2px rgb(var(--verde-rgb) / 0.6);
 }
 </style>

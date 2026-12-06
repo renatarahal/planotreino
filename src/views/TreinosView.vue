@@ -5,6 +5,8 @@ import ExercicioCampos from '../components/ExercicioCampos.vue'
 import SugestoesExercicio from '../components/SugestoesExercicio.vue'
 import SeletorTema from '../components/SeletorTema.vue'
 import TreinoEditor from '../components/TreinoEditor.vue'
+import NovoTreinoEscolha from '../components/NovoTreinoEscolha.vue'
+import { copiarTreino, treinoSugerido } from '../lib/treinoInicial'
 import { agruparPorBloco, nomesDosBlocos } from '../lib/blocos'
 import { limparExercicio, validarExercicio } from '../lib/exercicio'
 import { podeInstalar, instalar, ehIOS, jaInstalado } from '../lib/pwa'
@@ -35,6 +37,7 @@ const carregando = ref(true)
 const erro = ref('')
 const aviso = ref('')
 const editando = ref(null) // { treino, novo }
+const escolhendoNovo = ref(false) // janela do "+": em branco, sugerido ou copiar
 const salvando = ref(false)
 
 // "O da vez": o salvo no banco, ou o primeiro treino se ainda não houver.
@@ -147,18 +150,27 @@ async function finalizar() {
 }
 
 function novoTreino() {
+  escolhendoNovo.value = true
+}
+
+// O treino escolhido abre no editor já preenchido; só é salvo ao tocar em Salvar.
+function comecarTreino({ tipo, treino }) {
+  escolhendoNovo.value = false
   const n = treinos.value.length
-  editando.value = {
-    novo: true,
-    treino: {
+  const ordem = Math.max(-1, ...treinos.value.map((t) => t.ordem)) + 1
+  let novo
+  if (tipo === 'sugestao') novo = treinoSugerido(ordem)
+  else if (tipo === 'copia') novo = copiarTreino(treino, ordem)
+  else
+    novo = {
       id: novoId(),
       nome: n < 26 ? `Treino ${String.fromCharCode(65 + n)}` : '',
       foco: '',
       observacoes: '',
-      ordem: Math.max(-1, ...treinos.value.map((t) => t.ordem)) + 1,
+      ordem,
       exercicios: [],
-    },
-  }
+    }
+  editando.value = { novo: true, treino: { ...novo, foco: novo.foco ?? '', observacoes: novo.observacoes ?? '' } }
 }
 
 function editar() {
@@ -384,6 +396,13 @@ onUnmounted(() => clearInterval(relogio))
       <span>{{ aviso }}</span>
       <button class="fechar" aria-label="Fechar aviso" @click="aviso = ''">✕</button>
     </div>
+
+    <NovoTreinoEscolha
+      v-if="escolhendoNovo"
+      :perfil-id="perfil.id"
+      @escolher="comecarTreino"
+      @fechar="escolhendoNovo = false"
+    />
 
     <TreinoEditor
       v-if="editando"

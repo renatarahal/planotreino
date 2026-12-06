@@ -134,6 +134,24 @@ export const demo = {
     })
     localStorage.setItem(CHAVE_PERFIS, JSON.stringify(perfis))
   },
+  atualizarPerfil(perfilId, { nome, avatar, cor }) {
+    const perfis = demo.listarPerfis().map((p) => (p.id === perfilId ? { ...p, nome, avatar, cor } : p))
+    localStorage.setItem(CHAVE_PERFIS, JSON.stringify(perfis))
+  },
+  // Mesma regra do banco: quem administra a família ou a própria pessoa do perfil.
+  excluirPerfil(perfilId) {
+    const perfil = demo.listarPerfis().find((p) => p.id === perfilId)
+    if (!perfil) return
+    if (demo.obterMinhaFamilia()?.papel !== 'admin' && perfil.user_id !== 'demo-eu') {
+      throw new Error('Sem permissão para apagar este perfil')
+    }
+    localStorage.setItem(CHAVE_PERFIS, JSON.stringify(demo.listarPerfis().filter((p) => p.id !== perfilId)))
+    // Como no banco: os treinos e o histórico do perfil vão junto.
+    gravarTreinos(lerTreinos().filter((t) => t.perfil_id !== perfilId))
+    localStorage.setItem(CHAVE_HISTORICO, JSON.stringify(lerHistorico().filter((r) => r.perfil_id !== perfilId)))
+    const { [perfilId]: _, ...atuais } = lerAtuais()
+    localStorage.setItem(CHAVE_ATUAIS, JSON.stringify(atuais))
+  },
   definirTema(perfilId, tema) {
     const perfis = demo.listarPerfis().map((p) => (p.id === perfilId ? { ...p, tema } : p))
     localStorage.setItem(CHAVE_PERFIS, JSON.stringify(perfis))
@@ -151,8 +169,9 @@ export const demo = {
       .forEach((k) => localStorage.removeItem(k))
   },
   criarPerfil(perfil) {
-    const perfis = [...demo.listarPerfis(), { ...perfil, id: novoId() }]
-    localStorage.setItem(CHAVE_PERFIS, JSON.stringify(perfis))
+    const id = novoId()
+    localStorage.setItem(CHAVE_PERFIS, JSON.stringify([...demo.listarPerfis(), { ...perfil, id }]))
+    return id
   },
 
   // Treinos: guardados no navegador como { perfil_id, ...treino, exercicios: [] }

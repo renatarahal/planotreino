@@ -99,7 +99,7 @@ Ficam em `tests/` e nunca falam com o Supabase: o `vite.config.js` liga o modo d
 **No GitHub:** `.github/workflows/testes.yml` roda `npm test` e `npm run build` a cada envio (qualquer branch) e a cada pull request. O resultado aparece como ✓ ou ✗ ao lado do commit e na aba Actions. Não usa nenhum segredo. A Vercel publica mesmo se os testes falharem: rodar `npm test` antes de enviar continua obrigatório.
 
 Regras:
-- Funcionalidade nova ou bug corrigido ganha teste. Bug: primeiro o teste que falha, depois a correção.
+- **Toda funcionalidade nova ganha testes automatizados** (tela, função e, se mexer no banco, `testes_acesso.sql`), e bug corrigido também. Bug: primeiro o teste que falha, depois a correção.
 - Mudou regra de acesso ou função do banco: acrescentar o caso em `testes_acesso.sql` (roda no `npm test` e também à mão no Supabase de teste).
 - `tests/preparar.js` limpa o `localStorage` antes de cada teste; `tests/telas/ajuda.js` monta uma tela com router (`montar`), zera a sessão (`zerarSessao`) e acha botões pelo texto (`botao`).
 - Para simular o navegador: `vi.stubGlobal('navigator', ...)` / `vi.stubGlobal('matchMedia', ...)` (desfeitos sozinhos depois de cada teste).
@@ -131,6 +131,10 @@ src/
     treinos.js         CRUD de treinos e exercícios, marcar feito, finalizar
   components/
     ExercicioCampos.vue  Formulário reutilizável dos campos de um exercício
+    NovoTreinoEscolha.vue Janela do "+" de novo treino: em branco, sugerido ou
+                         cópia de um treino de outra pessoa da família
+    PerfilFormulario.vue Janela de criar, editar e apagar perfil (nome, emoji, cor);
+                         ao criar, escolhe os treinos para começar
     SeletorTema.vue      Janela para escolher o tema do perfil (botão 🎨 nos treinos)
     SugestoesExercicio.vue  Datalists de sugestão (grupos, equipamentos, etc.)
     TreinoEditor.vue     Formulário completo de criação e edição de treino
@@ -139,6 +143,8 @@ src/
     temas.js           Lista de temas (nome, significado, amostra) e aplicarTema
     demo.js            Modo demonstração: dados em localStorage, sem Supabase
     exercicio.js       Constantes, exercício vazio, limpar e validar
+    perfil.js          Emojis (por grupo) e cores dos perfis, perfil vazio
+    treinoInicial.js   Treino sugerido para iniciantes (com aviso) e copiarTreino
     pwa.js             Captura beforeinstallprompt, detecta iOS, jaInstalado
     supabase.js        Cria e exporta o cliente Supabase
     tempo.js           Formata duração em ms para texto legível
@@ -225,7 +231,7 @@ historico        id, perfil_id, treino_id, treino_nome, iniciado_em,
 
 A função `finalizar_treino(p_treino, p_proximo, p_duracao_segundos, p_iniciado_em)` roda no banco e executa as três operações atomicamente: grava o histórico com snapshot dos exercícios, desmarca todos os checkboxes e atualiza `treino_atual_id` no perfil.
 
-**Regras de acesso por família:** `perfis` filtra por `familia_id = minha_familia()`. `treinos`, `exercicios` e `historico` não têm `familia_id`: chegam à família pelo perfil, via `perfil_da_minha_familia()` e `treino_da_minha_familia()`. Essas funções auxiliares são `security definer` para as regras não dependerem delas mesmas. `familias`, `membros` e `convites` só podem ser lidas direto (e o nome da família alterado pelo admin); qualquer mudança passa pelas funções abaixo. Um gatilho em `perfis` (`checar_perfil`) garante que o treino da vez é do próprio perfil e que a conta ligada é da mesma família.
+**Regras de acesso por família:** `perfis` filtra por `familia_id = minha_familia()`; apagar um perfil (leva junto treinos e histórico) só pode quem administra a família ou a própria pessoa ligada ao perfil. `treinos`, `exercicios` e `historico` não têm `familia_id`: chegam à família pelo perfil, via `perfil_da_minha_familia()` e `treino_da_minha_familia()`. Essas funções auxiliares são `security definer` para as regras não dependerem delas mesmas. `familias`, `membros` e `convites` só podem ser lidas direto (e o nome da família alterado pelo admin); qualquer mudança passa pelas funções abaixo. Um gatilho em `perfis` (`checar_perfil`) garante que o treino da vez é do próprio perfil e que a conta ligada é da mesma família.
 
 **Funções de família** (chamadas com `supabase.rpc`): `criar_familia(nome)`, `criar_convite()` (só admin), `cancelar_convite(id)`, `ver_convite(codigo)` (liberada também sem login), `aceitar_convite(codigo)`, `definir_papel(user, papel)`, `remover_membro(user)`, `sair_da_familia()`, `membros_da_familia()` (pessoas com nome e e-mail da conta), `excluir_minha_conta()` (apaga a conta em `auth.users`; se for a única pessoa, a família vai junto; a última pessoa administradora precisa antes passar o cargo). A família nunca fica sem administrador.
 
@@ -272,16 +278,18 @@ Inputs: fundo `--superficie`, borda `--borda`, foco com borda verde e glow.
 
 ### Tela de perfis (estilo Netflix)
 - Círculos com avatar (emoji), cor de fundo personalizada e nome.
-- 12 emojis e 6 cores disponíveis no cadastro.
+- 46 emojis em grupos (Esporte, Bichos, Energia e calma) e 12 cores, em `src/lib/perfil.js`.
 - Perfil escolhido salvo em localStorage, persiste entre sessões.
 - Botão "Adicionar perfil" ao lado dos existentes.
+- Ao criar um perfil, escolhe os treinos para começar: **treino sugerido** (padrão; corpo inteiro com halteres de 2 a 4 kg: agachamento, ombro, bíceps, tríceps e abdominal dead bug), **copiar os treinos** de alguém da família, ou **preencher manualmente**. O treino sugerido leva nas observações o aviso de que é só um exemplo e que treinos devem ser indicados por um profissional.
+- "✏️ Editar perfis": tocar num perfil abre a janela para mudar nome, emoji e cor. Na mesma janela, "Apagar perfil" pede confirmação (avisa que treinos e histórico vão junto); o botão só aparece para quem administra ou para a pessoa do perfil.
 - Botão "Sair" desloga e limpa o perfil salvo.
 
 ### Tela de treinos
 - Frase motivacional diária logo abaixo do nome do perfil.
 - Botões de navegação com ícone SVG (histórico, tema 🎨, trocar perfil).
 - Botão de instalar o PWA: verde no Android (abre diálogo nativo), roxo no iPhone (mostra instrução do Safari). Some após instalar.
-- **Abas:** uma por treino (A, B, C…). A aba "da vez" tem etiqueta verde. Botão `+` cria novo treino.
+- **Abas:** uma por treino (A, B, C…). A aba "da vez" tem etiqueta verde. Botão `+` cria novo treino: em branco, o treino sugerido para iniciantes, ou cópia de um treino de outra pessoa da família (a cópia tem ids novos; mudar depois não mexe no original). O escolhido abre no editor e só é salvo ao tocar em Salvar.
 - **Bloco / seção:** exercícios agrupados visualmente por bloco (ex.: Aquecimento, Treino Principal, Complementar). Título do bloco em verde maiúsculo antes de cada grupo.
 - **Checklist:** checkbox ao lado de cada exercício, salvo no Supabase na hora. Barra de progresso mostra "X de Y".
 - **Arrastar:** alça ⠿ em cada card para reordenar dentro do bloco ou mover para outro bloco. Funciona com toque no celular. Nova ordem salva no Supabase ao soltar.

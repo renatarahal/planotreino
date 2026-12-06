@@ -147,12 +147,37 @@ alter table public.perfis enable row level security;
 
 grant select, insert, update, delete on public.perfis to authenticated;
 
+-- Ver, criar e editar: qualquer pessoa da família. Apagar (leva junto os
+-- treinos e o histórico): só quem administra ou a própria pessoa do perfil.
 drop policy if exists "familia acessa perfis" on public.perfis;
-create policy "familia acessa perfis"
-on public.perfis for all
+drop policy if exists "familia ve perfis" on public.perfis;
+drop policy if exists "familia cria perfis" on public.perfis;
+drop policy if exists "familia edita perfis" on public.perfis;
+drop policy if exists "admin ou dono apaga perfil" on public.perfis;
+
+create policy "familia ve perfis"
+on public.perfis for select
+to authenticated
+using (familia_id = (select public.minha_familia()));
+
+create policy "familia cria perfis"
+on public.perfis for insert
+to authenticated
+with check (familia_id = (select public.minha_familia()));
+
+create policy "familia edita perfis"
+on public.perfis for update
 to authenticated
 using (familia_id = (select public.minha_familia()))
 with check (familia_id = (select public.minha_familia()));
+
+create policy "admin ou dono apaga perfil"
+on public.perfis for delete
+to authenticated
+using (
+  familia_id = (select public.minha_familia())
+  and ((select public.sou_admin()) or user_id = (select auth.uid()))
+);
 
 -- ---------------------------------------------------------------------------
 -- Treinos (A, B, C...) de cada perfil

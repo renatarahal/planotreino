@@ -123,6 +123,8 @@ select public._teste_igual($$ select count(*) from public.membros_da_familia() $
 -- Não altera nem apaga nada da Família 1
 select public._teste_igual($$ with x as (update public.perfis set nome = 'Invadido' where id = '00000000-0000-0000-0000-0000000000b1' returning 1) select count(*) from x $$, 0,
   'Bruno alterou perfil de outra família');
+select public._teste_igual($$ with x as (delete from public.perfis where id = '00000000-0000-0000-0000-0000000000b1' returning 1) select count(*) from x $$, 0,
+  'Bruno (admin da família dele) apagou perfil de outra família');
 select public._teste_igual($$ with x as (delete from public.treinos where id = '00000000-0000-0000-0000-0000000000c1' returning 1) select count(*) from x $$, 0,
   'Bruno apagou treino de outra família');
 select public._teste_igual($$ with x as (update public.familias set nome = 'Invadida' where id = current_setting('teste.familia1')::uuid returning 1) select count(*) from x $$, 0,
@@ -182,6 +184,33 @@ select public._teste_igual($$ with x as (update public.perfis set tema = 'bambu'
   'Caio não trocou o tema de um perfil da família');
 select public._teste_deve_falhar($$ update public.perfis set tema = 'rosa' where id = '00000000-0000-0000-0000-0000000000b3' $$,
   'aceitou um tema que não existe');
+
+-- Editar perfil (nome, emoji, cor): qualquer pessoa da família.
+select public._teste_igual($$ with x as (update public.perfis set nome = 'Ana', avatar = '🦊', cor = '#4d7cff' where id = '00000000-0000-0000-0000-0000000000b1' returning 1) select count(*) from x $$, 1,
+  'Caio não editou um perfil da família');
+
+-- Apagar perfil: só administrador ou a própria pessoa do perfil.
+select public._teste_igual($$ with x as (delete from public.perfis where id = '00000000-0000-0000-0000-0000000000b1' returning 1) select count(*) from x $$, 0,
+  'Caio (membro) apagou o perfil de outra pessoa');
+insert into public.perfis (id, nome) values ('00000000-0000-0000-0000-0000000000b4', 'Perfil livre');
+select public._teste_igual($$ with x as (delete from public.perfis where id = '00000000-0000-0000-0000-0000000000b4' returning 1) select count(*) from x $$, 0,
+  'Caio (membro) apagou um perfil que não é dele');
+-- Caio troca para o perfil livre, apaga e volta para o dele.
+update public.perfis set user_id = null where id = '00000000-0000-0000-0000-0000000000b3';
+update public.perfis set user_id = '00000000-0000-0000-0000-0000000000a3' where id = '00000000-0000-0000-0000-0000000000b4';
+select public._teste_igual($$ with x as (delete from public.perfis where id = '00000000-0000-0000-0000-0000000000b4' returning 1) select count(*) from x $$, 1,
+  'Caio não apagou o próprio perfil');
+update public.perfis set user_id = '00000000-0000-0000-0000-0000000000a3' where id = '00000000-0000-0000-0000-0000000000b3';
+
+-- Administradora apaga qualquer perfil da família, com os treinos junto.
+insert into public.perfis (id, nome) values ('00000000-0000-0000-0000-0000000000b5', 'Perfil para apagar');
+insert into public.treinos (id, perfil_id, nome) values ('00000000-0000-0000-0000-0000000000c5', '00000000-0000-0000-0000-0000000000b5', 'Treino X');
+select public._teste_como('00000000-0000-0000-0000-0000000000a1');
+select public._teste_igual($$ with x as (delete from public.perfis where id = '00000000-0000-0000-0000-0000000000b5' returning 1) select count(*) from x $$, 1,
+  'Ana (admin) não apagou um perfil da família');
+select public._teste_igual($$ select count(*) from public.treinos where perfil_id = '00000000-0000-0000-0000-0000000000b5' $$, 0,
+  'os treinos do perfil apagado sobraram');
+select public._teste_como('00000000-0000-0000-0000-0000000000a3');
 
 -- ...mas não administra
 select public._teste_igual($$ select count(*) from public.convites $$, 0, 'membro comum vê convites');
