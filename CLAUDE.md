@@ -97,6 +97,8 @@ Ficam em `tests/` e nunca falam com o Supabase: o `vite.config.js` liga o modo d
 | `tests/telas/` | Telas e componentes (convite, "Este perfil é seu?", seletor de tema) | Vue Test Utils + happy-dom (navegador simulado), dados do modo demonstração |
 | `tests/banco/` | `schema.sql` e `testes_acesso.sql` num PostgreSQL de verdade | PGlite (PostgreSQL dentro do Node), com um "Supabase de mentira" (papéis, `auth.users`, `auth.uid()`) |
 
+**No GitHub:** `.github/workflows/testes.yml` roda `npm test` e `npm run build` a cada envio (qualquer branch) e a cada pull request. O resultado aparece como ✓ ou ✗ ao lado do commit e na aba Actions. Não usa nenhum segredo. A Vercel publica mesmo se os testes falharem: rodar `npm test` antes de enviar continua obrigatório.
+
 Regras:
 - Funcionalidade nova ou bug corrigido ganha teste. Bug: primeiro o teste que falha, depois a correção.
 - Mudou regra de acesso ou função do banco: acrescentar o caso em `testes_acesso.sql` (roda no `npm test` e também à mão no Supabase de teste).
@@ -185,6 +187,9 @@ supabase/
   seed_larissa.sql     Treino em Casa da Larissa (pernas e core, sem carga nas mãos)
   seed_christian.sql   Full Body de Readaptação do Christian (semanas 1 a 4)
   atualizar_renata.sql Atualiza treino da Renata com novos exercícios e blocos
+
+
+.github/workflows/testes.yml  Testes automáticos no GitHub a cada envio
 
 tests/
   funcoes/             Testes das funções (src/lib, frases)
