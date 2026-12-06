@@ -583,6 +583,39 @@ as $$
   order by m.papel, m.criado_em;
 $$;
 
+-- Exclui a conta de quem está logado (pedido da política de privacidade).
+-- Se a pessoa é a única da família, a família vai junto, com perfis, treinos
+-- e histórico. Se há outras pessoas, a família continua; mas a última pessoa
+-- administradora precisa antes passar a administração para alguém.
+create or replace function public.excluir_minha_conta()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_familia uuid := public.minha_familia();
+begin
+  if auth.uid() is null then
+    raise exception 'Faça login primeiro';
+  end if;
+
+  if v_familia is not null then
+    if not exists (select 1 from public.membros where familia_id = v_familia and user_id <> auth.uid()) then
+      delete from public.familias where id = v_familia;
+    elsif public.sou_admin() and not exists (
+      select 1 from public.membros
+      where familia_id = v_familia and papel = 'admin' and user_id <> auth.uid()
+    ) then
+      raise exception 'Você é a única pessoa administradora. Torne outra pessoa administradora antes de excluir a conta';
+    end if;
+  end if;
+
+  -- Apaga também membros (cascade); perfis ligados e convites ficam sem a conta.
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+
 -- ---------------------------------------------------------------------------
 -- Quem pode chamar cada função
 -- ---------------------------------------------------------------------------
@@ -600,7 +633,8 @@ revoke execute on function
   public.definir_papel(uuid, text),
   public.remover_membro(uuid),
   public.sair_da_familia(),
-  public.membros_da_familia()
+  public.membros_da_familia(),
+  public.excluir_minha_conta()
 from public, anon;
 
 grant execute on function
@@ -617,7 +651,8 @@ grant execute on function
   public.definir_papel(uuid, text),
   public.remover_membro(uuid),
   public.sair_da_familia(),
-  public.membros_da_familia()
+  public.membros_da_familia(),
+  public.excluir_minha_conta()
 to authenticated;
 
 grant execute on function public.ver_convite(text) to anon;

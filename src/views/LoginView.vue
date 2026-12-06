@@ -166,6 +166,8 @@ async function entrarNoDemo() {
       <p v-if="aviso" class="aviso">{{ aviso }}</p>
       <p v-if="erro" class="erro">{{ erro }}</p>
     </div>
+
+    <RouterLink to="/privacidade" class="privacidade">Política de privacidade</RouterLink>
   </main>
 </template>
 
@@ -253,6 +255,11 @@ button.link {
 .aviso {
   margin: 0;
   font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+.privacidade {
+  margin-top: -12px;
+  font-size: 0.85rem;
   color: var(--texto-suave);
 }
 .demo {

@@ -127,6 +127,25 @@ export const demo = {
     const salvos = localStorage.getItem(CHAVE_PERFIS)
     return salvos ? JSON.parse(salvos) : PERFIS_EXEMPLO
   },
+  definirMeuPerfil(perfilId, userId) {
+    const perfis = demo.listarPerfis().map((p) => {
+      if (p.id === perfilId) return { ...p, user_id: userId }
+      return p.user_id === userId ? { ...p, user_id: null } : p
+    })
+    localStorage.setItem(CHAVE_PERFIS, JSON.stringify(perfis))
+  },
+  excluirMinhaConta() {
+    const membros = lerMembros()
+    const outros = membros.filter((m) => !m.eu)
+    const familia = demo.obterMinhaFamilia()
+    if (familia?.papel === 'admin' && outros.length && !outros.some((m) => m.papel === 'admin')) {
+      throw new Error('Você é a única pessoa administradora. Torne outra pessoa administradora antes de excluir a conta')
+    }
+    // Demo: recomeça do zero, como uma conta nova.
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith('planotreino:'))
+      .forEach((k) => localStorage.removeItem(k))
+  },
   criarPerfil(perfil) {
     const perfis = [...demo.listarPerfis(), { ...perfil, id: novoId() }]
     localStorage.setItem(CHAVE_PERFIS, JSON.stringify(perfis))

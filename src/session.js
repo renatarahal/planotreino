@@ -77,8 +77,26 @@ export async function confirmarCodigo(email, codigo) {
 export async function sair() {
   perfilAtual.value = null
   familiaAtual.value = undefined
+  sessionStorage.removeItem('planotreino:perfil-automatico')
   if (MODO_DEMO) return demo.sair()
   await supabase.auth.signOut()
+}
+
+// Id da conta logada (no demo, um id fixo).
+export async function meuUserId() {
+  if (MODO_DEMO) return 'demo-eu'
+  const { data } = await supabase.auth.getSession()
+  return data.session?.user.id ?? null
+}
+
+// Depois de excluir a conta: limpa a sessão e tudo que o app guardou no aparelho.
+export async function esquecerAparelho() {
+  perfilAtual.value = null
+  familiaAtual.value = undefined
+  if (!MODO_DEMO) await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+  Object.keys(localStorage)
+    .filter((k) => k.startsWith('planotreino:'))
+    .forEach((k) => localStorage.removeItem(k))
 }
 
 export async function estaLogado() {

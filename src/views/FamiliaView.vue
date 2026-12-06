@@ -1,25 +1,39 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   cancelarConvite,
   criarConvite,
   definirPapel,
+  excluirMinhaConta,
   listarConvites,
   listarMembros,
   removerMembro,
   sairDaFamilia,
 } from '../api/familia'
-import { carregarFamilia, familiaAtual, perfilAtual } from '../session'
+import { definirMeuPerfil, listarPerfis } from '../api/perfis'
+import { carregarFamilia, esquecerAparelho, familiaAtual, perfilAtual } from '../session'
 
 const router = useRouter()
 const membros = ref([])
 const convites = ref([])
+const perfis = ref([])
+const meuPerfilId = ref('')
 const erro = ref('')
 const aviso = ref('')
 const ocupado = ref(false)
 
+// As mensagens ficam no topo; no celular o botão pode estar lá embaixo.
+watch([erro, aviso], ([e, a]) => {
+  if (e || a) window.scrollTo({ top: 0, behavior: 'smooth' })
+})
+
 const souAdmin = computed(() => familiaAtual.value?.papel === 'admin')
+const eu = computed(() => membros.value.find((m) => m.eu))
+// Perfis que posso escolher como meu: livres ou já meus.
+const perfisLivres = computed(() =>
+  perfis.value.filter((p) => !p.user_id || p.user_id === eu.value?.user_id),
+)
 
 function linkDoConvite(codigo) {
   return `${location.origin}/convite/${codigo}`
@@ -38,7 +52,8 @@ function mensagem(e, padrao) {
 async function carregar() {
   erro.value = ''
   try {
-    membros.value = await listarMembros()
+    ;[membros.value, perfis.value] = await Promise.all([listarMembros(), listarPerfis()])
+    meuPerfilId.value = perfis.value.find((p) => p.user_id && p.user_id === eu.value?.user_id)?.id ?? ''
     convites.value = souAdmin.value ? await listarConvites() : []
   } catch {
     erro.value = 'Não foi possível carregar a família.'
@@ -119,6 +134,29 @@ function remover(membro) {
   }, 'Não foi possível remover a pessoa.')
 }
 
+function escolherMeuPerfil() {
+  return agir(async () => {
+    await definirMeuPerfil(meuPerfilId.value || null, eu.value.user_id)
+    await carregar()
+    aviso.value = meuPerfilId.value
+      ? 'Pronto! Ao entrar, o app abre direto no seu perfil.'
+      : 'Seu perfil foi desligado da sua conta.'
+  }, 'Não foi possível salvar o seu perfil.')
+}
+
+function excluirConta() {
+  const sozinho = membros.value.length <= 1
+  const pergunta = sozinho
+    ? `Excluir a sua conta? Você é a única pessoa da ${familiaAtual.value.nome}, então a família, os perfis, os treinos e o histórico também serão apagados. Isso não pode ser desfeito.`
+    : `Excluir a sua conta? Você sai da ${familiaAtual.value.nome}; os perfis, treinos e histórico continuam com a família. Isso não pode ser desfeito.`
+  if (!confirm(pergunta)) return
+  return agir(async () => {
+    await excluirMinhaConta()
+    await esquecerAparelho()
+    router.push('/login')
+  }, 'Não foi possível excluir a conta.')
+}
+
 function sair() {
   if (!confirm(`Sair da ${familiaAtual.value.nome}? Você deixa de ver os perfis e treinos dela.`)) return
   return agir(async () => {
@@ -186,8 +224,21 @@ onMounted(carregar)
     </section>
     <p v-else class="texto">Só quem administra a família pode convidar pessoas.</p>
 
-    <section>
-      <button class="secundario sair" :disabled="ocupado" @click="sair">Sair da família</button>
+    <section v-if="eu">
+      <h2>Meu perfil</h2>
+      <p class="texto">Escolha o perfil que é seu: ao entrar, o app abre direto nele.</p>
+      <div class="linha">
+        <select v-model="meuPerfilId" :disabled="ocupado" aria-label="Meu perfil" @change="escolherMeuPerfil">
+          <option value="">Nenhum</option>
+          <option v-for="p in perfisLivres" :key="p.id" :value="p.id">{{ p.avatar }} {{ p.nome }}</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="fim">
+      <button class="secundario" :disabled="ocupado" @click="sair">Sair da família</button>
+      <button class="perigo" :disabled="ocupado" @click="excluirConta">Excluir minha conta</button>
+      <RouterLink to="/privacidade" class="privacidade">Política de privacidade</RouterLink>
     </section>
   </main>
 </template>
@@ -311,7 +362,20 @@ button.perigo {
   color: #ff7ab8;
   font-weight: 500;
 }
-.sair {
-  align-self: center;
+.fim {
+  align-items: center;
+  margin-top: 12px;
+}
+select {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--borda);
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 1rem;
+}
+.privacidade {
+  font-size: 0.9rem;
 }
 </style>

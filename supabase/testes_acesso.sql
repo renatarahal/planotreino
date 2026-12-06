@@ -233,6 +233,7 @@ select set_config('request.jwt.claims', '{"role":"anon"}', true);
 
 select public._teste_deve_falhar($$ select public.criar_familia('Anônima') $$, 'visitante criou família');
 select public._teste_deve_falhar($$ select * from public.membros_da_familia() $$, 'visitante listou pessoas');
+select public._teste_deve_falhar($$ select public.excluir_minha_conta() $$, 'visitante chamou excluir conta');
 select public._teste_igual($$ select count(*) from public.ver_convite('convite-vencido') $$, 1, 'visitante não consegue ver convite');
 -- Tabelas: ou dá erro de permissão ou não devolve nada; as duas coisas servem.
 do $$
@@ -252,6 +253,52 @@ begin
   end loop;
 end;
 $$;
+
+
+-- ---------------------------------------------------------------------------
+-- Excluir a própria conta (por último: apaga as famílias de teste)
+-- ---------------------------------------------------------------------------
+reset role;
+-- Bruno é o único da Família 2: a família vai junto, com perfis e treinos.
+select public._teste_como('00000000-0000-0000-0000-0000000000a2');
+select set_config('teste.familia2', public.minha_familia()::text, true);
+select public.excluir_minha_conta();
+reset role;
+select public._teste_igual($$ select count(*) from auth.users where id = '00000000-0000-0000-0000-0000000000a2' $$, 0,
+  'a conta do Bruno não foi apagada');
+select public._teste_igual($$ select count(*) from public.familias where id = current_setting('teste.familia2')::uuid $$, 0,
+  'a família do Bruno sobrou sem ninguém');
+select public._teste_igual($$ select count(*) from public.perfis where familia_id = current_setting('teste.familia2')::uuid $$, 0,
+  'perfis da família do Bruno sobraram');
+select public._teste_igual($$ select count(*) from public.familias where id = current_setting('teste.familia1')::uuid $$, 1,
+  'excluir a conta do Bruno apagou a família da Ana');
+
+-- Dora entra na Família 1 como membro.
+insert into public.membros (familia_id, user_id, papel)
+values (current_setting('teste.familia1')::uuid, '00000000-0000-0000-0000-0000000000a4', 'membro');
+
+-- Ana é a única administradora e há outra pessoa: precisa passar o cargo antes.
+select public._teste_como('00000000-0000-0000-0000-0000000000a1');
+select public._teste_deve_falhar($$ select public.excluir_minha_conta() $$,
+  'a única administradora excluiu a conta deixando a família sem admin');
+
+-- Dora (membro) exclui a conta: a família continua.
+select public._teste_como('00000000-0000-0000-0000-0000000000a4');
+select public.excluir_minha_conta();
+reset role;
+select public._teste_igual($$ select count(*) from public.membros where familia_id = current_setting('teste.familia1')::uuid $$, 1,
+  'excluir a conta de um membro mexeu nos outros membros');
+select public._teste_igual($$ select count(*) from public.perfis where familia_id = current_setting('teste.familia1')::uuid $$, 2,
+  'excluir a conta de um membro apagou perfis da família');
+
+-- Agora sozinha, Ana exclui a conta e a família vai junto.
+select public._teste_como('00000000-0000-0000-0000-0000000000a1');
+select public.excluir_minha_conta();
+reset role;
+select public._teste_igual($$ select count(*) from public.familias where id = current_setting('teste.familia1')::uuid $$, 0,
+  'a família da Ana sobrou sem ninguém');
+select public._teste_igual($$ select count(*) from public.treinos where perfil_id in ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000b3') $$, 0,
+  'treinos da família da Ana sobraram');
 
 rollback;
 

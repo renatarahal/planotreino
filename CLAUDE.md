@@ -62,6 +62,7 @@ Arquivo `.env.local` (não vai para o Git):
 VITE_SUPABASE_URL=https://vdvgpkdbeeitlrzovswg.supabase.co
 VITE_SUPABASE_ANON_KEY=sb_publishable_...
 VITE_FAMILY_EMAIL=email-da-conta-da-familia   # só na main (senha compartilhada)
+VITE_EMAIL_CONTATO=...   # opcional: contato mostrado na política de privacidade
 VITE_DEMO=true   # opcional, só no npm run dev
 ```
 
@@ -122,7 +123,9 @@ src/
   views/
     BoasVindasView.vue "Criar sua família" para quem entrou sem família
     ConviteView.vue    Link de convite /convite/:codigo (com ou sem login)
-    FamiliaView.vue    Pessoas da família, convites e sair (botão na tela de perfis)
+    FamiliaView.vue    Pessoas da família, convites, meu perfil, sair e excluir conta
+                       (botão na tela de perfis)
+    PrivacidadeView.vue Política de privacidade (/privacidade, aberta sem login)
     HistoricoView.vue  Calendário e lista de treinos finalizados por perfil
     LoginView.vue      Login com Google ou código por e-mail, frase diária
     PerfisView.vue     Tela "Quem vai treinar?" com avatares em círculo
@@ -191,7 +194,7 @@ A função `finalizar_treino(p_treino, p_proximo, p_duracao_segundos, p_iniciado
 
 **Regras de acesso por família:** `perfis` filtra por `familia_id = minha_familia()`. `treinos`, `exercicios` e `historico` não têm `familia_id`: chegam à família pelo perfil, via `perfil_da_minha_familia()` e `treino_da_minha_familia()`. Essas funções auxiliares são `security definer` para as regras não dependerem delas mesmas. `familias`, `membros` e `convites` só podem ser lidas direto (e o nome da família alterado pelo admin); qualquer mudança passa pelas funções abaixo. Um gatilho em `perfis` (`checar_perfil`) garante que o treino da vez é do próprio perfil e que a conta ligada é da mesma família.
 
-**Funções de família** (chamadas com `supabase.rpc`): `criar_familia(nome)`, `criar_convite()` (só admin), `cancelar_convite(id)`, `ver_convite(codigo)` (liberada também sem login), `aceitar_convite(codigo)`, `definir_papel(user, papel)`, `remover_membro(user)`, `sair_da_familia()`, `membros_da_familia()` (pessoas com nome e e-mail da conta). A família nunca fica sem administrador.
+**Funções de família** (chamadas com `supabase.rpc`): `criar_familia(nome)`, `criar_convite()` (só admin), `cancelar_convite(id)`, `ver_convite(codigo)` (liberada também sem login), `aceitar_convite(codigo)`, `definir_papel(user, papel)`, `remover_membro(user)`, `sair_da_familia()`, `membros_da_familia()` (pessoas com nome e e-mail da conta), `excluir_minha_conta()` (apaga a conta em `auth.users`; se for a única pessoa, a família vai junto; a última pessoa administradora precisa antes passar o cargo). A família nunca fica sem administrador.
 
 **Convite no front-end:** a tela Família gera o link `/convite/<codigo>` e abre o compartilhar do celular (ou copia). Quem abre sem login toca em "Entrar para aceitar"; o código fica guardado em `localStorage` (`planotreino:convite`) porque o login com Google sai do app e volta na página inicial, e a guarda do router leva a pessoa de volta ao convite depois do login.
 
@@ -301,15 +304,16 @@ Etapas:
 1. Ambiente de teste (Supabase de teste, variáveis "Preview" na Vercel, branch `multi-familia`).
 2. ✅ Banco (aplicado e validado no projeto de teste em 2026-12-06, com os dados reais copiados da produção): `familias`, `membros`, `convites`, regras de acesso por família, migração dos dados (`migracao_familias.sql` e depois `schema.sql`), testes (`testes_acesso.sql`).
 3. ✅ Login com Google (configurado e testado no projeto de teste em 2026-12-06: a conta antiga foi reconhecida, e uma segunda família ficou isolada). Pendentes: código por e-mail (o Supabase só libera editar o modelo do e-mail com SMTP próprio) e teste no iPhone com o app instalado.
-4. Telas para criar família, gerar link de convite e entrar por convite (código pronto e testado no modo demonstração; `membros_da_familia()` aplicada no projeto de teste; falta testar no link de teste).
-5. Ajustar perfis, treinos e histórico para a família de quem está logado; atualizar o `demo.js`.
-6. Política de privacidade e exclusão de conta.
+4. ✅ Telas para criar família, gerar link de convite e entrar por convite (testado no link de teste em 2026-12-06: uma segunda conta entrou na Família Rahal como membro pelo link). `membros_da_familia()` já aplicada no projeto de teste.
+5. ✅ Perfis, treinos e histórico já filtram pela família (regras de acesso). Perfil ligado à conta: escolhido em Família > Meu perfil; logo após entrar, o app abre direto nele (uma vez por sessão, marca `planotreino:perfil-automatico` no `sessionStorage`).
+6. ✅ Política de privacidade em `/privacidade` e "Excluir minha conta" na tela Família (`excluir_minha_conta()` aplicada e testada no projeto de teste).
 7. Migrar a produção e publicar.
 
 **Atenção ao publicar:** a conta compartilhada usa o Gmail da Renata. Ao entrar com o Google com esse e-mail, o Supabase liga o login à conta existente, que continua administradora. Mas a senha compartilhada continua valendo para essa conta e a família a conhece: trocar a senha ou desligar o login por senha na publicação.
 
 **Lista da publicação (etapa 7):**
-- Google Cloud: publicar a tela de consentimento (sair do modo de teste; exige link da política de privacidade) e incluir o link de produção nas origens.
+- Google Cloud: publicar a tela de consentimento (sair do modo de teste), com página inicial `https://<endereço>/` e política de privacidade `https://<endereço>/privacidade`, e incluir o link de produção nas origens.
+- Vercel: cadastrar `VITE_EMAIL_CONTATO` (Production) para a política mostrar um contato.
 - Supabase produção: ligar o Google, configurar URLs e o modelo do e-mail com o código, ligar "Allow new users to sign up".
 - Serviço de envio de e-mail próprio (SMTP, ex.: Resend): o envio padrão do Supabase só manda para membros da equipe do projeto e tem limite baixo.
 - Desligar o login por senha (ou trocar a senha compartilhada).

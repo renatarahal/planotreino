@@ -12,6 +12,12 @@ const router = createRouter({
       component: () => import('../views/ConviteView.vue'),
       meta: { convite: true },
     },
+    // Aberta para todos, com ou sem login (o Google exige o link).
+    {
+      path: '/privacidade',
+      component: () => import('../views/PrivacidadeView.vue'),
+      meta: { aberta: true },
+    },
     // Quem entrou e ainda não tem família
     {
       path: '/bem-vindo',
@@ -34,7 +40,7 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to) => {
-  if (to.meta.convite) return true
+  if (to.meta.convite || to.meta.aberta) return true
 
   const logado = await estaLogado()
   if (!logado) return to.meta.publica ? true : '/login'

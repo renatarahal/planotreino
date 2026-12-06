@@ -88,6 +88,14 @@ export async function removerMembro(userId) {
   if (error) throw error
 }
 
+// Exclui a conta de quem está logado. Se for a única pessoa da família,
+// a família vai junto (perfis, treinos e histórico).
+export async function excluirMinhaConta() {
+  if (MODO_DEMO) return demo.excluirMinhaConta()
+  const { error } = await supabase.rpc('excluir_minha_conta')
+  if (error) throw error
+}
+
 export async function sairDaFamilia() {
   if (MODO_DEMO) return demo.sairDaFamilia()
   const { error } = await supabase.rpc('sair_da_familia')

@@ -2,22 +2,33 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { criarPerfil, listarPerfis } from '../api/perfis'
-import { familiaAtual, perfilAtual, sair } from '../session'
+import { familiaAtual, meuUserId, perfilAtual, sair } from '../session'
 
 const AVATARES = ['🏋️', '💪', '🏃', '🚴', '🧘', '🤸', '🥊', '⚽', '🦁', '🐯', '🦊', '🐼']
 const CORES = ['#2bff88', '#9d4dff', '#00e5ff', '#ff3df2', '#c6ff00', '#ff9f1c']
 
 const router = useRouter()
 const perfis = ref([])
+const meuId = ref(null)
 const erro = ref('')
 const adicionando = ref(false)
 const novo = ref({ nome: '', avatar: AVATARES[0], cor: CORES[0] })
 
+// Logo depois de entrar, quem tem perfil ligado à conta vai direto para ele
+// (uma vez por sessão do navegador; "Trocar perfil" volta para cá normalmente).
+const CHAVE_AUTO = 'planotreino:perfil-automatico'
+
 async function carregar() {
   try {
-    perfis.value = await listarPerfis()
+    ;[perfis.value, meuId.value] = await Promise.all([listarPerfis(), meuUserId()])
   } catch {
     erro.value = 'Não foi possível carregar os perfis.'
+    return
+  }
+  const meu = perfis.value.find((p) => meuId.value && p.user_id === meuId.value)
+  if (meu && !perfilAtual.value && !sessionStorage.getItem(CHAVE_AUTO)) {
+    sessionStorage.setItem(CHAVE_AUTO, '1')
+    escolher(meu)
   }
 }
 
@@ -61,6 +72,7 @@ onMounted(carregar)
         <button class="perfil" @click="escolher(p)">
           <span class="avatar" :style="{ background: p.cor }">{{ p.avatar }}</span>
           <span class="nome">{{ p.nome }}</span>
+          <span v-if="meuId && p.user_id === meuId" class="voce">você</span>
         </button>
       </li>
       <li>
@@ -173,6 +185,11 @@ onMounted(carregar)
     height: 96px;
     font-size: 44px;
   }
+}
+.voce {
+  margin-top: -6px;
+  font-size: 0.75rem;
+  color: var(--verde);
 }
 .adicionar {
   background: var(--superficie);
