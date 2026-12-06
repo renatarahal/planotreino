@@ -116,12 +116,17 @@ Regras:
 - **Ao mudar colunas de `exercicios`:** atualizar também o snapshot gravado por `finalizar_treino` (em `schema.sql`), o `demo.js` e a exibição no histórico.
 - O app é usado principalmente **no celular**: considerar toque, telas estreitas e a seção "Compatibilidade mobile" ao mexer na interface.
 - Nunca colocar no repositório o e-mail da conta, senhas ou a chave `service_role`.
+- **Novidades:** ao publicar algo que a família vai notar, acrescentar uma entrada no topo de `src/novidades.js` (id novo, data, título e itens curtos em linguagem simples). Ela aparece uma vez na janela "O que há de novo" depois da atualização e sempre em ✨ Novidades.
 
 ---
 
 ## Estrutura de arquivos
 
 ```
+api/
+  manter-ativo.js      Visita diária ao banco (cron da Vercel) para o Supabase
+                       gratuito não pausar o projeto
+
 src/
   api/
     familia.js         Família, membros, convites (criar, ver, aceitar, cancelar),
@@ -131,6 +136,8 @@ src/
     treinos.js         CRUD de treinos e exercícios, marcar feito, finalizar
   components/
     ExercicioCampos.vue  Formulário reutilizável dos campos de um exercício
+    JanelaNovidades.vue  "O que há de novo": uma vez depois de atualizar (em App.vue)
+    ListaNovidades.vue   Lista de novidades (janela e página)
     AvisoVersao.vue      Faixa "Nova versão disponível · Atualizar" (em App.vue)
     NovoTreinoEscolha.vue Janela do "+" de novo treino: em branco, sugerido ou
                          cópia de um treino de outra pessoa da família
@@ -146,6 +153,7 @@ src/
     exercicio.js       Constantes, exercício vazio, limpar e validar
     perfil.js          Emojis (por grupo) e cores dos perfis, perfil vazio
     treinoInicial.js   Treino sugerido para iniciantes (com aviso) e copiarTreino
+    novidades.js       Quais novidades este aparelho ainda não viu
     pwa.js             Captura beforeinstallprompt, detecta iOS, jaInstalado
     supabase.js        Cria e exporta o cliente Supabase
     tempo.js           Formata duração em ms para texto legível
@@ -159,10 +167,12 @@ src/
                        (botão na tela de perfis)
     PrivacidadeView.vue Política de privacidade (/privacidade, aberta sem login)
     HistoricoView.vue  Calendário e lista de treinos finalizados por perfil
+    NovidadesView.vue  Todas as novidades (/novidades, botão na tela de perfis)
     LoginView.vue      Login com Google ou código por e-mail, frase diária
     PerfisView.vue     Tela "Quem vai treinar?" com avatares em círculo
     TreinosView.vue    Abas de treino, checklist, cronômetro, arrastar
   App.vue              Raiz da aplicação (só <RouterView />)
+  novidades.js         Lista de novidades do app, da mais nova para a mais antiga
   frases.js            30 frases motivacionais com seleção por data
   main.js              Monta o app com Vue Router
   router/index.js      Rotas e guardas de navegação
@@ -315,6 +325,7 @@ Inputs: fundo `--superficie`, borda `--borda`, foco com borda verde e glow.
 - Ícone 192×192, 512×512 e apple-touch-icon gerados por script com sharp, gradiente verde-roxo.
 - Service worker com cache offline. Requisições ao Supabase sempre vão direto para a rede. Fallback para `offline.html` quando sem conexão.
 - `theme-color` preto para colorir a barra do navegador no Android.
+- **Novidades:** `src/novidades.js` lista o que mudou. A janela "🎉 O que há de novo" aparece uma vez, já dentro do app (não no login, convite, privacidade ou "Criar sua família"), com as entradas mais novas do que a última vista (`planotreino:novidades-vistas` no `localStorage`). Quem acabou de instalar não vê. A página `/novidades` mostra tudo.
 - **Versão nova:** cada build grava a versão (commit da Vercel ou hora do build) dentro do app (`__VERSAO__`) e em `/versao.json` (plugin em `vite.config.js`; `vercel.json` manda não guardar esse arquivo em cache). Ao voltar para o app (`visibilitychange`) e a cada meia hora, `src/lib/versao.js` compara as duas; se mudou, aparece a faixa "✨ Nova versão disponível · Atualizar". Só confere no build de produção. Se uma tela não carregar porque a versão mudou (arquivo antigo apagado), o `router.onError` em `main.js` recarrega direto na tela pedida, uma vez só (sem loop).
 
 ### Compatibilidade mobile
@@ -359,6 +370,10 @@ Etapas, todas ✅:
 7. Produção migrada e publicada: backup antes, banco migrado sem perda de dados, Google ligado no Supabase de produção (cadastros liberados), tela de consentimento do Google Cloud publicada, endereço novo `planotreino-yasuragi.vercel.app`, senha compartilhada fechada (sessões antigas encerradas) e `VITE_FAMILY_EMAIL` removido da Vercel.
 
 A branch `multi-familia` era a de desenvolvimento dessa migração; hoje está igual à `main`.
+
+## Supabase ativo (plano gratuito)
+
+O Supabase gratuito pausa o projeto depois de uns 7 dias sem uso. Todo dia, às 12h UTC, a Vercel chama `/api/manter-ativo` (`crons` no `vercel.json`, só na produção), que chama a função `public.ping()` do banco (só devolve a hora; liberada sem login). Para conferir: Vercel > projeto > Logs, filtrar por `/api/manter-ativo`, ou Settings > Cron Jobs. O `rewrites` do `vercel.json` não manda `/api/...` para o `index.html`. O projeto de teste não tem visita diária: se pausar, reativar no painel do Supabase.
 
 ## Pendências
 

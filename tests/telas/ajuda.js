@@ -5,11 +5,18 @@ import { familiaAtual, perfilAtual } from '../../src/session'
 // Rotas de mentira: os testes só conferem para onde a tela mandou a pessoa.
 const Vazia = { template: '<div />' }
 
+// As mesmas marcações do src/router/index.js (telas fora do app).
+const META = {
+  '/login': { publica: true },
+  '/privacidade': { aberta: true },
+  '/bem-vindo': { semFamilia: true },
+}
+
 export function criarRouter() {
   return createRouter({
     history: createMemoryHistory(),
-    routes: ['/', '/perfis', '/treinos', '/historico', '/familia', '/privacidade', '/bem-vindo', '/login'].map(
-      (path) => ({ path, component: Vazia }),
+    routes: ['/', '/perfis', '/treinos', '/historico', '/familia', '/novidades', '/privacidade', '/bem-vindo', '/login'].map(
+      (path) => ({ path, component: Vazia, meta: META[path] ?? {} }),
     ),
   })
 }

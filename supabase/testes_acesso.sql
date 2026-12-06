@@ -272,6 +272,9 @@ select public._teste_deve_falhar($$ select public.criar_familia('Anônima') $$, 
 select public._teste_deve_falhar($$ select * from public.membros_da_familia() $$, 'visitante listou pessoas');
 select public._teste_deve_falhar($$ select public.excluir_minha_conta() $$, 'visitante chamou excluir conta');
 select public._teste_igual($$ select count(*) from public.ver_convite('convite-vencido') $$, 1, 'visitante não consegue ver convite');
+-- A visita diária da Vercel (api/manter-ativo.js) entra sem login.
+select public._teste_igual($$ select count(*) from (select public.ping() as agora) x where agora is not null $$, 1,
+  'visitante não consegue chamar ping');
 -- Tabelas: ou dá erro de permissão ou não devolve nada; as duas coisas servem.
 do $$
 declare

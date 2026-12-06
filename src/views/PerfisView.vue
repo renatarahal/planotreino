@@ -217,6 +217,7 @@ onMounted(carregar)
       <template v-else>
         <button v-if="perfis.length" class="secundario" @click="modoEdicao = true">✏️ Editar perfis</button>
         <button class="secundario" @click="router.push('/familia')">👨‍👩‍👧 Família</button>
+        <button class="secundario" @click="router.push('/novidades')">✨ Novidades</button>
         <button class="secundario" @click="sairDaConta">Sair</button>
       </template>
     </div>

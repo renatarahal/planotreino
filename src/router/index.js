@@ -26,6 +26,7 @@ const router = createRouter({
     },
     { path: '/perfis', component: () => import('../views/PerfisView.vue') },
     { path: '/familia', component: () => import('../views/FamiliaView.vue') },
+    { path: '/novidades', component: () => import('../views/NovidadesView.vue') },
     {
       path: '/treinos',
       component: () => import('../views/TreinosView.vue'),

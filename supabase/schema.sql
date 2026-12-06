@@ -687,4 +687,22 @@ to authenticated;
 
 grant execute on function public.ver_convite(text) to anon;
 
+-- ---------------------------------------------------------------------------
+-- Manter o projeto ativo
+-- ---------------------------------------------------------------------------
+-- No plano gratuito o Supabase pausa o projeto depois de uns dias sem uso.
+-- Todo dia a Vercel chama esta função (api/manter-ativo.js, agendada no
+-- vercel.json). Ela não lê nem grava nenhum dado: só devolve a hora do banco.
+create or replace function public.ping()
+returns timestamptz
+language sql
+stable
+set search_path = ''
+as $$
+  select now();
+$$;
+
+revoke all on function public.ping() from public;
+grant execute on function public.ping() to anon, authenticated;
+
 commit;
