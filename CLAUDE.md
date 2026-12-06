@@ -131,6 +131,7 @@ src/
     treinos.js         CRUD de treinos e exercícios, marcar feito, finalizar
   components/
     ExercicioCampos.vue  Formulário reutilizável dos campos de um exercício
+    AvisoVersao.vue      Faixa "Nova versão disponível · Atualizar" (em App.vue)
     NovoTreinoEscolha.vue Janela do "+" de novo treino: em branco, sugerido ou
                          cópia de um treino de outra pessoa da família
     PerfilFormulario.vue Janela de criar, editar e apagar perfil (nome, emoji, cor);
@@ -148,6 +149,8 @@ src/
     pwa.js             Captura beforeinstallprompt, detecta iOS, jaInstalado
     supabase.js        Cria e exporta o cliente Supabase
     tempo.js           Formata duração em ms para texto legível
+    versao.js          Confere se há versão nova publicada (/versao.json) e
+                       recarrega se uma tela falhar na troca de versão
     uuid.js            Gera UUID compatível com HTTP e HTTPS
   views/
     BoasVindasView.vue "Criar sua família" para quem entrou sem família
@@ -312,6 +315,7 @@ Inputs: fundo `--superficie`, borda `--borda`, foco com borda verde e glow.
 - Ícone 192×192, 512×512 e apple-touch-icon gerados por script com sharp, gradiente verde-roxo.
 - Service worker com cache offline. Requisições ao Supabase sempre vão direto para a rede. Fallback para `offline.html` quando sem conexão.
 - `theme-color` preto para colorir a barra do navegador no Android.
+- **Versão nova:** cada build grava a versão (commit da Vercel ou hora do build) dentro do app (`__VERSAO__`) e em `/versao.json` (plugin em `vite.config.js`; `vercel.json` manda não guardar esse arquivo em cache). Ao voltar para o app (`visibilitychange`) e a cada meia hora, `src/lib/versao.js` compara as duas; se mudou, aparece a faixa "✨ Nova versão disponível · Atualizar". Só confere no build de produção. Se uma tela não carregar porque a versão mudou (arquivo antigo apagado), o `router.onError` em `main.js` recarrega direto na tela pedida, uma vez só (sem loop).
 
 ### Compatibilidade mobile
 - `100dvh` para descontar a barra do navegador no celular.

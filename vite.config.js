@@ -1,9 +1,27 @@
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 
+// Versão desta publicação: o commit na Vercel, ou a hora do build. Vai dentro
+// do app (__VERSAO__) e no arquivo /versao.json. O app aberto compara as duas
+// para saber se já existe uma versão nova (ver src/lib/versao.js).
+const VERSAO = process.env.VERCEL_GIT_COMMIT_SHA || `build-${Date.now()}`
+
+function arquivoDeVersao() {
+  return {
+    name: 'arquivo-de-versao',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'versao.json', source: JSON.stringify({ versao: VERSAO }) })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [vue(), arquivoDeVersao()],
+  define: {
+    __VERSAO__: JSON.stringify(VERSAO),
+  },
 
   // Testes automatizados (npm test). Ver a seção "Testes" no CLAUDE.md.
   test: {
