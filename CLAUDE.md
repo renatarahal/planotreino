@@ -27,11 +27,24 @@ Banco de dados: Supabase (PostgreSQL), projeto `vdvgpkdbeeitlrzovswg`, região E
 
 ## Modelo de acesso
 
-O app usa **uma única conta no Supabase Auth** compartilhada pela família. A tela de login pede só a senha. O e-mail da conta fica em `VITE_FAMILY_EMAIL` no `.env.local` e nunca vai para o repositório.
+**Em produção (branch `main`):** o app usa **uma única conta no Supabase Auth** compartilhada pela família. A tela de login pede só a senha. O e-mail da conta fica em `VITE_FAMILY_EMAIL` no `.env.local` e nunca vai para o repositório. As regras de acesso (RLS) liberam tudo para qualquer usuário autenticado. Novos cadastros estão desabilitados em **Authentication > Sign In / Providers**.
 
-As tabelas do banco têm **Row Level Security (RLS)** habilitado com políticas que liberam acesso completo para qualquer usuário autenticado (`to authenticated`). A chave pública `anon` do Supabase é usada no front-end. A chave `service_role` nunca é exposta.
+**Em desenvolvimento (branch `multi-familia`):** o banco passa a ser **por família** (ver "Migração para várias famílias" no fim). Cada pessoa tem a própria conta e participa de uma família só (tabela `membros`). As regras de acesso deixam cada pessoa ver e editar só os dados da própria família. O front-end ainda usa a conta compartilhada, que a migração torna administradora da "Família Rahal", então o app atual continua funcionando.
 
-Novos cadastros estão desabilitados em **Authentication > Sign In / Providers**, impedindo que estranhos criem contas.
+A chave pública `anon` do Supabase é usada no front-end. A chave `service_role` nunca é exposta.
+
+---
+
+## Ambientes
+
+| | Supabase | Vercel |
+|---|---|---|
+| Produção | projeto `vdvgpkdbeeitlrzovswg` | deploy da `main` (variáveis do ambiente "Production") |
+| Teste | projeto separado `plano-treino-familias` (`ckggkkevgqegyxnpuzdy`) | deploys de outras branches (variáveis do ambiente "Preview", apontando para o projeto de teste) |
+
+Mudanças no banco são rodadas **primeiro no projeto de teste**. O `.env.local` aponta para o projeto de teste enquanto se trabalha numa mudança de banco.
+
+Para montar o projeto de teste com os dados reais: rodar o `schema.sql` antigo (da `main`) no teste, rodar `exportar_dados.sql` na produção (só lê), colar o resultado no `importar_dados.sql` e rodá-lo no teste. Os seeds (`seed_*.sql`) estão desatualizados em relação aos treinos reais.
 
 ---
 
@@ -119,8 +132,17 @@ public/
   offline.html         Tela exibida quando o app está sem conexão
 
 supabase/
-  schema.sql           Cria todas as tabelas, índices, políticas RLS e a função
-                       finalizar_treino (atômica: histórico + desmarca + próximo)
+  schema.sql           Cria (ou atualiza) todas as tabelas, índices, regras de
+                       acesso por família e funções: finalizar_treino (atômica:
+                       histórico + desmarca + próximo) e as funções de família
+  migracao_familias.sql  Passo 1 da migração de um banco antigo: cria a
+                       "Família Rahal" com os perfis existentes (depois, schema.sql)
+  testes_acesso.sql    Testes de isolamento entre famílias. SÓ no projeto de
+                       teste; desfaz tudo no final (rollback)
+  exportar_dados.sql   Gera um JSON com perfis, treinos, exercícios e histórico
+                       (rodar na produção; só lê)
+  importar_dados.sql   Recebe esse JSON e grava no projeto de teste, mantendo os
+                       IDs (só em banco vazio com o schema antigo)
   seed_renata.sql      Treino em Casa da Renata (corpo inteiro, 3×/semana)
   seed_larissa.sql     Treino em Casa da Larissa (pernas e core, sem carga nas mãos)
   seed_christian.sql   Full Body de Readaptação do Christian (semanas 1 a 4)
@@ -137,7 +159,12 @@ vercel.json            Rewrite de todas as rotas para index.html (SPA)
 ## Banco de dados (schema resumido)
 
 ```sql
-perfis           id, nome, avatar (emoji), cor (hex), treino_atual_id, criado_em
+familias         id, nome, criado_em
+membros          familia_id, user_id (único: uma família por pessoa),
+                 papel ('admin' | 'membro'), criado_em
+convites         id, familia_id, codigo (aleatório), criado_por, expira_em (7 dias)
+perfis           id, familia_id (padrão: minha_familia()), user_id (conta ligada,
+                 opcional), nome, avatar (emoji), cor (hex), treino_atual_id, criado_em
 treinos          id, perfil_id, nome, foco, observacoes, ordem, criado_em
 exercicios       id, treino_id, ordem, bloco, nome, grupo_muscular, equipamento,
                  series, repeticoes, carga, descanso_segundos, metodo,
@@ -148,6 +175,10 @@ historico        id, perfil_id, treino_id, treino_nome, iniciado_em,
 ```
 
 A função `finalizar_treino(p_treino, p_proximo, p_duracao_segundos, p_iniciado_em)` roda no banco e executa as três operações atomicamente: grava o histórico com snapshot dos exercícios, desmarca todos os checkboxes e atualiza `treino_atual_id` no perfil.
+
+**Regras de acesso por família:** `perfis` filtra por `familia_id = minha_familia()`. `treinos`, `exercicios` e `historico` não têm `familia_id`: chegam à família pelo perfil, via `perfil_da_minha_familia()` e `treino_da_minha_familia()`. Essas funções auxiliares são `security definer` para as regras não dependerem delas mesmas. `familias`, `membros` e `convites` só podem ser lidas direto (e o nome da família alterado pelo admin); qualquer mudança passa pelas funções abaixo. Um gatilho em `perfis` (`checar_perfil`) garante que o treino da vez é do próprio perfil e que a conta ligada é da mesma família.
+
+**Funções de família** (chamadas com `supabase.rpc`): `criar_familia(nome)`, `criar_convite()` (só admin), `cancelar_convite(id)`, `ver_convite(codigo)` (liberada também sem login), `aceitar_convite(codigo)`, `definir_papel(user, papel)`, `remover_membro(user)`, `sair_da_familia()`. A família nunca fica sem administrador.
 
 ---
 
@@ -247,11 +278,17 @@ Inputs: fundo `--superficie`, borda `--borda`, foco com borda verde e glow.
 
 ---
 
-## Plano futuro (em avaliação)
+## Migração para várias famílias (em andamento, branch `multi-familia`)
 
-Migração para múltiplas famílias com:
-- Login por Google OAuth (Supabase Auth).
-- Tabelas `familias`, `membros` e `convites`.
-- Políticas RLS por `familia_id`.
-- Fluxo de cadastro de família e convite de membros.
-- Script de migração dos dados existentes.
+Decisões: login com Google e com código de 6 dígitos por e-mail (não link mágico, que no iPhone abre no Safari e não no app instalado); convite por link compartilhável (WhatsApp), válido por 7 dias; só o administrador convida; uma família por pessoa; perfis continuam existindo e podem ou não estar ligados a uma conta.
+
+Etapas:
+1. Ambiente de teste (Supabase de teste, variáveis "Preview" na Vercel, branch `multi-familia`).
+2. ✅ Banco (aplicado e validado no projeto de teste em 2026-12-06, com os dados reais copiados da produção): `familias`, `membros`, `convites`, regras de acesso por família, migração dos dados (`migracao_familias.sql` e depois `schema.sql`), testes (`testes_acesso.sql`).
+3. Login com Google e com código por e-mail.
+4. Telas para criar família, gerar link de convite e entrar por convite.
+5. Ajustar perfis, treinos e histórico para a família de quem está logado; atualizar o `demo.js`.
+6. Política de privacidade e exclusão de conta.
+7. Migrar a produção e publicar.
+
+**Atenção ao publicar:** a conta compartilhada usa o Gmail da Renata. Ao entrar com o Google com esse e-mail, o Supabase liga o login à conta existente, que continua administradora. Mas a senha compartilhada continua valendo para essa conta e a família a conhece: trocar a senha ou desligar o login por senha na publicação.
