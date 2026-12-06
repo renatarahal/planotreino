@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { criarPerfil, listarPerfis } from '../api/perfis'
-import { perfilAtual, sair } from '../session'
+import { familiaAtual, perfilAtual, sair } from '../session'
 
 const AVATARES = ['🏋️', '💪', '🏃', '🚴', '🧘', '🤸', '🥊', '⚽', '🦁', '🐯', '🦊', '🐼']
 const CORES = ['#2bff88', '#9d4dff', '#00e5ff', '#ff3df2', '#c6ff00', '#ff9f1c']
@@ -50,7 +50,10 @@ onMounted(carregar)
 
 <template>
   <main class="tela">
-    <h1>Quem vai treinar?</h1>
+    <div>
+      <p v-if="familiaAtual" class="familia">{{ familiaAtual.nome }}</p>
+      <h1>Quem vai treinar?</h1>
+    </div>
     <p v-if="erro" class="erro">{{ erro }}</p>
 
     <ul class="perfis">
@@ -103,6 +106,14 @@ onMounted(carregar)
 </template>
 
 <style scoped>
+.familia {
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--verde);
+}
 .perfis {
   list-style: none;
   padding: 0;

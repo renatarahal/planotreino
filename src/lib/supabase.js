@@ -10,4 +10,8 @@ if (!url || !anonKey) {
   )
 }
 
-export const supabase = createClient(url, anonKey)
+// pkce: na volta do login com Google, a URL traz um código que o próprio
+// cliente troca pela sessão ao carregar a página (detectSessionInUrl).
+export const supabase = createClient(url, anonKey, {
+  auth: { flowType: 'pkce' },
+})

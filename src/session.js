@@ -1,6 +1,7 @@
 import { ref, watch } from 'vue'
 import { supabase } from './lib/supabase'
 import { MODO_DEMO, demo } from './lib/demo'
+import { obterMinhaFamilia } from './api/familia'
 
 const CHAVE_PERFIL = 'planotreino:perfil'
 
@@ -12,18 +13,56 @@ watch(perfilAtual, (perfil) => {
   else localStorage.removeItem(CHAVE_PERFIL)
 })
 
-export async function entrar(senha) {
-  if (MODO_DEMO) return demo.entrar(senha)
-  const { error } = await supabase.auth.signInWithPassword({
-    // trim: ignora espaços ou tabulações coladas sem querer no Vercel / .env
-    email: (import.meta.env.VITE_FAMILY_EMAIL ?? '').trim(),
-    password: senha,
+// Família de quem está logado: { id, nome, papel }.
+// undefined = ainda não carregada; null = a pessoa ainda não tem família.
+export const familiaAtual = ref(undefined)
+
+if (!MODO_DEMO) {
+  // Entrou ou saiu (inclusive por sessão vencida): recarrega a família na
+  // próxima navegação. Saiu: esquece o perfil, que era de outra conta.
+  supabase.auth.onAuthStateChange((evento) => {
+    if (evento === 'SIGNED_IN' || evento === 'SIGNED_OUT') familiaAtual.value = undefined
+    if (evento === 'SIGNED_OUT') perfilAtual.value = null
+  })
+}
+
+export async function carregarFamilia({ forcar = false } = {}) {
+  if (familiaAtual.value === undefined || forcar) familiaAtual.value = await obterMinhaFamilia()
+  return familiaAtual.value
+}
+
+// Só no modo demonstração: senha fixa, sem Supabase.
+export async function entrarDemo(senha) {
+  return demo.entrar(senha)
+}
+
+// Abre a tela do Google. Ao voltar, o app recarrega já com a sessão.
+export async function entrarComGoogle() {
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: `${location.origin}/` },
+  })
+  if (error) throw error
+}
+
+// Manda um código de 6 dígitos para o e-mail. Cria a conta se ainda não existir.
+export async function enviarCodigo(email) {
+  const { error } = await supabase.auth.signInWithOtp({ email: email.trim() })
+  if (error) throw error
+}
+
+export async function confirmarCodigo(email, codigo) {
+  const { error } = await supabase.auth.verifyOtp({
+    email: email.trim(),
+    token: codigo.replace(/\D/g, ''),
+    type: 'email',
   })
   if (error) throw error
 }
 
 export async function sair() {
   perfilAtual.value = null
+  familiaAtual.value = undefined
   if (MODO_DEMO) return demo.sair()
   await supabase.auth.signOut()
 }

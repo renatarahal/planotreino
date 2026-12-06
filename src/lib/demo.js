@@ -7,6 +7,9 @@ export const SENHA_DEMO = MODO_DEMO ? 'treino123' : ''
 
 const CHAVE_LOGADO = 'planotreino:demo:logado'
 const CHAVE_PERFIS = 'planotreino:demo:perfis'
+const CHAVE_FAMILIA = 'planotreino:demo:familia'
+
+const FAMILIA_EXEMPLO = { id: 'demo-familia', nome: 'Família Demo', papel: 'admin' }
 
 const PERFIS_EXEMPLO = [
   { id: 'demo-1', nome: 'Renata', avatar: '💪', cor: '#9d4dff' },
@@ -25,6 +28,14 @@ export const demo = {
   },
   estaLogado() {
     return localStorage.getItem(CHAVE_LOGADO) === '1'
+  },
+
+  // Família: no demo sempre existe uma (dá para renomear criando outra).
+  obterMinhaFamilia() {
+    return JSON.parse(localStorage.getItem(CHAVE_FAMILIA) || 'null') ?? FAMILIA_EXEMPLO
+  },
+  criarFamilia(nome) {
+    localStorage.setItem(CHAVE_FAMILIA, JSON.stringify({ ...FAMILIA_EXEMPLO, nome: nome.trim() }))
   },
   listarPerfis() {
     const salvos = localStorage.getItem(CHAVE_PERFIS)

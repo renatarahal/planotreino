@@ -29,7 +29,13 @@ Banco de dados: Supabase (PostgreSQL), projeto `vdvgpkdbeeitlrzovswg`, região E
 
 **Em produção (branch `main`):** o app usa **uma única conta no Supabase Auth** compartilhada pela família. A tela de login pede só a senha. O e-mail da conta fica em `VITE_FAMILY_EMAIL` no `.env.local` e nunca vai para o repositório. As regras de acesso (RLS) liberam tudo para qualquer usuário autenticado. Novos cadastros estão desabilitados em **Authentication > Sign In / Providers**.
 
-**Em desenvolvimento (branch `multi-familia`):** o banco passa a ser **por família** (ver "Migração para várias famílias" no fim). Cada pessoa tem a própria conta e participa de uma família só (tabela `membros`). As regras de acesso deixam cada pessoa ver e editar só os dados da própria família. O front-end ainda usa a conta compartilhada, que a migração torna administradora da "Família Rahal", então o app atual continua funcionando.
+**Em desenvolvimento (branch `multi-familia`):** o banco passa a ser **por família** (ver "Migração para várias famílias" no fim). Cada pessoa tem a própria conta e participa de uma família só (tabela `membros`). As regras de acesso deixam cada pessoa ver e editar só os dados da própria família. A tela de login tem **"Entrar com Google"** e **"Entrar com código por e-mail"** (código de 6 dígitos digitado no app, `signInWithOtp` + `verifyOtp`); a senha compartilhada saiu do front-end. Quem entra sem família cai em `/bem-vindo` ("Criar sua família"). O Google com o mesmo e-mail da conta antiga cai na mesma conta (o Supabase liga as identidades), que a migração torna administradora da "Família Rahal".
+
+**Configuração do login (feita à mão, por projeto Supabase):**
+- Google Cloud: tela de consentimento OAuth (Externo) e um ID do cliente OAuth "Aplicativo da Web", com URI de redirecionamento `https://<projeto>.supabase.co/auth/v1/callback`.
+- Supabase > Authentication > Sign In / Providers: Google ligado com Client ID e Secret; "Allow new users to sign up" ligado.
+- Supabase > Authentication > URL Configuration: Site URL e Redirect URLs (link do app `/**` e `http://localhost:5173/**`).
+- Supabase > Authentication > Emails > Magic Link: modelo em português mostrando `{{ .Token }}` (o código), não o link.
 
 A chave pública `anon` do Supabase é usada no front-end. A chave `service_role` nunca é exposta.
 
@@ -55,9 +61,11 @@ Arquivo `.env.local` (não vai para o Git):
 ```
 VITE_SUPABASE_URL=https://vdvgpkdbeeitlrzovswg.supabase.co
 VITE_SUPABASE_ANON_KEY=sb_publishable_...
-VITE_FAMILY_EMAIL=email-da-conta-da-familia
+VITE_FAMILY_EMAIL=email-da-conta-da-familia   # só na main (senha compartilhada)
 VITE_DEMO=true   # opcional, só no npm run dev
 ```
+
+Na branch `multi-familia` o `VITE_FAMILY_EMAIL` não é mais usado.
 
 Arquivo `.env.example` documenta as variáveis sem valores reais.
 
@@ -94,6 +102,7 @@ Não há testes automatizados nem linter. `npm run build` sem erros é a checage
 ```
 src/
   api/
+    familia.js         Família de quem está logado e criar família
     historico.js       Leitura e exclusão do histórico
     perfis.js          Listagem e criação de perfis
     treinos.js         CRUD de treinos e exercícios, marcar feito, finalizar
@@ -110,8 +119,9 @@ src/
     tempo.js           Formata duração em ms para texto legível
     uuid.js            Gera UUID compatível com HTTP e HTTPS
   views/
+    BoasVindasView.vue "Criar sua família" para quem entrou sem família
     HistoricoView.vue  Calendário e lista de treinos finalizados por perfil
-    LoginView.vue      Tela de senha com frase motivacional diária
+    LoginView.vue      Login com Google ou código por e-mail, frase diária
     PerfisView.vue     Tela "Quem vai treinar?" com avatares em círculo
     TreinosView.vue    Abas de treino, checklist, cronômetro, arrastar
   App.vue              Raiz da aplicação (só <RouterView />)
@@ -285,10 +295,17 @@ Decisões: login com Google e com código de 6 dígitos por e-mail (não link m�
 Etapas:
 1. Ambiente de teste (Supabase de teste, variáveis "Preview" na Vercel, branch `multi-familia`).
 2. ✅ Banco (aplicado e validado no projeto de teste em 2026-12-06, com os dados reais copiados da produção): `familias`, `membros`, `convites`, regras de acesso por família, migração dos dados (`migracao_familias.sql` e depois `schema.sql`), testes (`testes_acesso.sql`).
-3. Login com Google e com código por e-mail.
+3. Login com Google e com código por e-mail (código pronto: `LoginView.vue`, `BoasVindasView.vue`, `api/familia.js`, guarda do router; falta configurar Google/Supabase no projeto de teste e testar de ponta a ponta).
 4. Telas para criar família, gerar link de convite e entrar por convite.
 5. Ajustar perfis, treinos e histórico para a família de quem está logado; atualizar o `demo.js`.
 6. Política de privacidade e exclusão de conta.
 7. Migrar a produção e publicar.
 
 **Atenção ao publicar:** a conta compartilhada usa o Gmail da Renata. Ao entrar com o Google com esse e-mail, o Supabase liga o login à conta existente, que continua administradora. Mas a senha compartilhada continua valendo para essa conta e a família a conhece: trocar a senha ou desligar o login por senha na publicação.
+
+**Lista da publicação (etapa 7):**
+- Google Cloud: publicar a tela de consentimento (sair do modo de teste; exige link da política de privacidade) e incluir o link de produção nas origens.
+- Supabase produção: ligar o Google, configurar URLs e o modelo do e-mail com o código, ligar "Allow new users to sign up".
+- Serviço de envio de e-mail próprio (SMTP, ex.: Resend): o envio padrão do Supabase só manda para membros da equipe do projeto e tem limite baixo.
+- Desligar o login por senha (ou trocar a senha compartilhada).
+- Remover `VITE_FAMILY_EMAIL` da Vercel (Preview e Production).
