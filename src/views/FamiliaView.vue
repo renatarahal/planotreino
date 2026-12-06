@@ -73,12 +73,21 @@ async function agir(acao, padrao) {
   }
 }
 
+// Mensagem ao lado do convite (no celular, uma mensagem no topo some da tela).
+const avisoConvite = ref({ id: null, texto: '' })
+function avisarConvite(id, texto) {
+  avisoConvite.value = { id, texto }
+}
+
 // Celular: abre o "compartilhar" do aparelho (WhatsApp etc.).
-// Computador, ou se o compartilhar não existir: copia o link.
-async function compartilhar(codigo) {
-  const url = linkDoConvite(codigo)
+// Computador, ou se o compartilhar falhar: copia o link.
+// Precisa rodar direto no toque do botão: depois de esperar o banco, o
+// navegador não deixa mais abrir o compartilhar nem mexer na área de cópia.
+async function compartilhar(convite) {
+  const url = linkDoConvite(convite.codigo)
   const texto = `Entre na ${familiaAtual.value.nome} no PlanoTreino:`
-  if (navigator.share) {
+  const celular = matchMedia('(pointer: coarse)').matches
+  if (celular && navigator.share) {
     try {
       await navigator.share({ title: 'Convite PlanoTreino', text: texto, url })
       return
@@ -86,23 +95,51 @@ async function compartilhar(codigo) {
       if (e?.name === 'AbortError') return
     }
   }
-  await copiar(codigo)
+  await copiar(convite)
 }
 
-async function copiar(codigo) {
+// Copia com a API nova; se o navegador não deixar, usa o jeito antigo
+// (selecionar um texto escondido e copiar).
+function copiarJeitoAntigo(texto) {
+  const campo = document.createElement('textarea')
+  campo.value = texto
+  campo.setAttribute('readonly', '')
+  campo.style.position = 'fixed'
+  campo.style.opacity = '0'
+  document.body.appendChild(campo)
+  campo.select()
+  campo.setSelectionRange(0, texto.length)
+  let ok = false
   try {
-    await navigator.clipboard.writeText(linkDoConvite(codigo))
-    aviso.value = 'Link copiado. Agora é só colar na conversa.'
+    ok = document.execCommand('copy')
   } catch {
-    aviso.value = `Copie o link: ${linkDoConvite(codigo)}`
+    ok = false
   }
+  campo.remove()
+  return ok
+}
+
+async function copiar(convite) {
+  const link = linkDoConvite(convite.codigo)
+  let ok = false
+  try {
+    await navigator.clipboard.writeText(link)
+    ok = true
+  } catch {
+    ok = copiarJeitoAntigo(link)
+  }
+  avisarConvite(
+    convite.id,
+    ok ? 'Link copiado! Agora é só colar na conversa.' : 'Não deu para copiar. Toque e segure no link acima para copiar.',
+  )
 }
 
 function convidar() {
   return agir(async () => {
-    const codigo = await criarConvite()
+    await criarConvite()
     convites.value = await listarConvites()
-    await compartilhar(codigo)
+    // O convite novo é o primeiro da lista (mais recente).
+    if (convites.value[0]) avisarConvite(convites.value[0].id, 'Convite criado! Toque em Enviar ou Copiar.')
   }, 'Não foi possível criar o convite.')
 }
 
@@ -209,16 +246,24 @@ onMounted(carregar)
       <p class="texto">O link vale por 7 dias. Quem abrir e entrar com a própria conta passa a fazer parte da família.</p>
       <button :disabled="ocupado" @click="convidar">Convidar pessoa</button>
       <ul v-if="convites.length" class="lista">
-        <li v-for="c in convites" :key="c.id" class="item">
+        <li v-for="c in convites" :key="c.id" class="item convite">
           <div class="info">
             <span class="nome">Convite pendente</span>
             <span class="email">Vence em {{ venceEm(c.expira_em) }}</span>
           </div>
+          <input
+            class="link"
+            :value="linkDoConvite(c.codigo)"
+            readonly
+            aria-label="Link do convite"
+            @focus="$event.target.select()"
+          />
           <div class="acoes">
-            <button class="pequeno secundario" :disabled="ocupado" @click="compartilhar(c.codigo)">Enviar</button>
-            <button class="pequeno secundario" :disabled="ocupado" @click="copiar(c.codigo)">Copiar</button>
+            <button class="pequeno secundario" :disabled="ocupado" @click="compartilhar(c)">Enviar</button>
+            <button class="pequeno secundario" :disabled="ocupado" @click="copiar(c)">Copiar</button>
             <button class="pequeno perigo" :disabled="ocupado" @click="cancelar(c)">Cancelar</button>
           </div>
+          <p v-if="avisoConvite.id === c.id" class="aviso-convite" role="status">{{ avisoConvite.texto }}</p>
         </li>
       </ul>
     </section>
@@ -350,6 +395,20 @@ h2 {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
+}
+.convite .link {
+  width: 100%;
+  min-width: 0;
+  font-size: 0.85rem;
+  padding: 10px 12px;
+  color: var(--texto-suave);
+}
+.aviso-convite {
+  width: 100%;
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--verde);
 }
 button.pequeno {
   min-height: 40px;
