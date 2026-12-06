@@ -175,6 +175,14 @@ insert into public.perfis (id, nome, user_id) values ('00000000-0000-0000-0000-0
 select public._teste_igual($$ with x as (update public.exercicios set feito = true returning 1) select count(*) from x $$, 1,
   'Caio não marca exercício da família');
 
+-- Tema do perfil: qualquer pessoa da família troca; só os temas que existem.
+select public._teste_igual($$ select count(*) from public.perfis where id = '00000000-0000-0000-0000-0000000000b3' and tema = 'neon' $$, 1,
+  'perfil novo não começou no tema neon');
+select public._teste_igual($$ with x as (update public.perfis set tema = 'bambu' where id = '00000000-0000-0000-0000-0000000000b1' returning 1) select count(*) from x $$, 1,
+  'Caio não trocou o tema de um perfil da família');
+select public._teste_deve_falhar($$ update public.perfis set tema = 'rosa' where id = '00000000-0000-0000-0000-0000000000b3' $$,
+  'aceitou um tema que não existe');
+
 -- ...mas não administra
 select public._teste_igual($$ select count(*) from public.convites $$, 0, 'membro comum vê convites');
 select public._teste_deve_falhar($$ select public.criar_convite() $$, 'membro comum gerou convite');

@@ -20,6 +20,7 @@ Banco de dados: Supabase (PostgreSQL), projeto `vdvgpkdbeeitlrzovswg`, região E
 | Banco de dados | Supabase (PostgreSQL com RLS) |
 | Arrastar e soltar | vue-draggable-plus (SortableJS) |
 | Geração de ícones | sharp (script de build) |
+| Testes | Vitest, Vue Test Utils, happy-dom, PGlite |
 | Hospedagem | Vercel (deploy automático a cada push na branch `main`) |
 | Repositório | GitHub (`renatarahal/planotreino`) |
 
@@ -80,9 +81,27 @@ Arquivo `.env.example` documenta as variáveis sem valores reais.
 | `npm run dev` | Roda o app localmente (com `VITE_DEMO=true`, usa o modo demonstração) |
 | `npm run build` | Gera a versão de produção em `dist/` |
 | `npm run preview` | Serve a versão de produção localmente para testar |
+| `npm test` | Roda todos os testes automatizados (uns 10 segundos) |
+| `npm run test:watch` | Testes rodando sozinhos a cada arquivo salvo |
 | `node scripts/gerar-icones.js` | Regenera os PNGs dos ícones a partir de `public/icon-192.svg` (rodar na raiz do projeto) |
 
-Não há testes automatizados nem linter. `npm run build` sem erros é a checagem mínima antes de entregar uma mudança.
+Não há linter. **Antes de entregar uma mudança: `npm test` passando e `npm run build` sem erros.**
+
+### Testes (Vitest)
+
+Ficam em `tests/` e nunca falam com o Supabase: o `vite.config.js` liga o modo demonstração e põe endereço e chave falsos (mesmo com o `.env.local`).
+
+| Pasta | O que testa | Como |
+|---|---|---|
+| `tests/funcoes/` | Funções de `src/lib` e `frases.js` (blocos, duração, validar exercício, temas) | Vitest puro |
+| `tests/telas/` | Telas e componentes (convite, "Este perfil é seu?", seletor de tema) | Vue Test Utils + happy-dom (navegador simulado), dados do modo demonstração |
+| `tests/banco/` | `schema.sql` e `testes_acesso.sql` num PostgreSQL de verdade | PGlite (PostgreSQL dentro do Node), com um "Supabase de mentira" (papéis, `auth.users`, `auth.uid()`) |
+
+Regras:
+- Funcionalidade nova ou bug corrigido ganha teste. Bug: primeiro o teste que falha, depois a correção.
+- Mudou regra de acesso ou função do banco: acrescentar o caso em `testes_acesso.sql` (roda no `npm test` e também à mão no Supabase de teste).
+- `tests/preparar.js` limpa o `localStorage` antes de cada teste; `tests/telas/ajuda.js` monta uma tela com router (`montar`), zera a sessão (`zerarSessao`) e acha botões pelo texto (`botao`).
+- Para simular o navegador: `vi.stubGlobal('navigator', ...)` / `vi.stubGlobal('matchMedia', ...)` (desfeitos sozinhos depois de cada teste).
 
 **Banco de dados:** mudanças no banco não são aplicadas automaticamente. Os arquivos `.sql` são rodados à mão no Supabase (SQL Editor > New query > colar > Run). Ao alterar o schema, atualizar `supabase/schema.sql` e entregar à usuária o SQL da alteração para ela rodar.
 
@@ -166,6 +185,12 @@ supabase/
   seed_larissa.sql     Treino em Casa da Larissa (pernas e core, sem carga nas mãos)
   seed_christian.sql   Full Body de Readaptação do Christian (semanas 1 a 4)
   atualizar_renata.sql Atualiza treino da Renata com novos exercícios e blocos
+
+tests/
+  funcoes/             Testes das funções (src/lib, frases)
+  telas/               Testes das telas no modo demonstração (+ ajuda.js)
+  banco/               schema.sql e testes_acesso.sql no PGlite
+  preparar.js          Roda antes de cada teste (limpa o localStorage)
 
 scripts/
   gerar-icones.js      Gera os PNGs dos ícones a partir do SVG usando sharp

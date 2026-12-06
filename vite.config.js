@@ -4,4 +4,25 @@ import { defineConfig } from 'vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [vue()],
+
+  // Testes automatizados (npm test). Ver a seção "Testes" no CLAUDE.md.
+  test: {
+    include: ['tests/**/*.test.js'],
+    // Navegador simulado: as telas usam localStorage, document e window.
+    // Os testes do banco escolhem o ambiente "node" no próprio arquivo.
+    environment: 'happy-dom',
+    // Os testes nunca falam com o Supabase: o app roda no modo demonstração,
+    // com os dados no localStorage simulado.
+    // Endereço e chave falsos: mesmo com o .env.local, nenhum teste alcança
+    // um projeto do Supabase de verdade.
+    env: {
+      VITE_DEMO: 'true',
+      VITE_SUPABASE_URL: 'http://127.0.0.1:1',
+      VITE_SUPABASE_ANON_KEY: 'chave-falsa-dos-testes',
+      VITE_LOGIN_CODIGO: 'false',
+    },
+    setupFiles: ['tests/preparar.js'],
+    // O banco (PGlite) demora uns segundos para subir.
+    testTimeout: 30000,
+  },
 })
